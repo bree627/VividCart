@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vivid Cart - Unified Web Dashboard & Marketplace</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons for beautiful modern UI symbols -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS Client CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        },
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .heading-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .mono-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Hide scrollbars but keep functionality */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-primary-500 selection:text-white">
+
+    <!-- TOP HEADER -->
+    <header class="border-b border-slate-900 bg-slate-950/80 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-primary-600 text-white p-2 rounded-xl shadow-lg shadow-primary-500/20">
+                    <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="heading-font text-xl font-bold tracking-tight bg-gradient-to-r from-primary-400 via-indigo-300 to-emerald-400 bg-clip-text text-transparent">VIVID CART</h1>
+                    <p class="text-[10px] text-slate-400 font-medium tracking-widest uppercase">Zimbabwe's Social Marketplace</p>
+                </div>
+            </div>
+
+            <!-- Main Navigation Tabs -->
+            <nav class="hidden md:flex items-center space-x-1">
+                <button onclick="switchTab('browse')" id="nav-browse" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-primary-400 bg-primary-950/40">
+                    <span class="flex items-center space-x-2"><i data-lucide="grid" class="w-4 h-4"></i><span>Browse Market</span></span>
+                </button>
+                <button onclick="switchTab('seller')" id="nav-seller" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+                    <span class="flex items-center space-x-2"><i data-lucide="store" class="w-4 h-4"></i><span>Seller Portal</span></span>
+                </button>
+                <button onclick="switchTab('admin')" id="nav-admin" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+                    <span class="flex items-center space-x-2"><i data-lucide="shield-check" class="w-4 h-4"></i><span>Admin Area</span></span>
+                </button>
+            </nav>
+
+            <!-- Right utilities -->
+            <div class="flex items-center space-x-3">
+                <!-- Sync status badge -->
+                <div id="connection-badge" class="flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-danger/10 text-danger border border-danger/20 transition-all duration-300">
+                    <span class="w-2 h-2 rounded-full bg-danger animate-pulse"></span>
+                    <span id="connection-status-text">Local Simulated Mode</span>
+                </div>
+
+                <!-- Currency switch -->
+                <button onclick="toggleCurrency()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 p-2 rounded-xl text-xs font-black transition-all">
+                    Show: <span id="currency-label" class="text-primary-400">USD ($)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MOBILE TABS -->
+    <div class="md:hidden border-b border-slate-900 bg-slate-950 flex justify-around py-2 sticky top-16 z-30">
+        <button onclick="switchTab('browse')" id="mob-nav-browse" class="mob-tab-btn flex flex-col items-center text-primary-400 text-[10px] font-semibold space-y-0.5">
+            <i data-lucide="grid" class="w-5 h-5"></i>
+            <span>Market</span>
+        </button>
+        <button onclick="switchTab('seller')" id="mob-nav-seller" class="mob-tab-btn flex flex-col items-center text-slate-500 text-[10px] font-semibold space-y-0.5">
+            <i data-lucide="store" class="w-5 h-5"></i>
+            <span>Seller</span>
+        </button>
+        <button onclick="switchTab('admin')" id="mob-nav-admin" class="mob-tab-btn flex flex-col items-center text-slate-500 text-[10px] font-semibold space-y-0.5">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+            <span>Admin</span>
+        </button>
+    </div>
+
+    <!-- MAIN BODY CONTENT -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Banner Alert if in Simulated Mode -->
+        <div id="simulated-warning" class="bg-gradient-to-r from-amber-500/10 to-amber-600/10 border border-amber-500/20 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start space-x-3">
+                <div class="bg-amber-500/20 p-2 rounded-lg text-amber-500 shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-amber-400 text-sm">Running in Local Mock Database Mode</h4>
+                    <p class="text-xs text-slate-400 mt-0.5">Any edits made are saved in memory. Connect your Supabase project in the <strong>Database Setup</strong> section of the Admin panel to make updates sync instantly with your APK!</p>
+                </div>
+            </div>
+            <button onclick="goToDatabaseSetup()" class="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg text-xs font-bold transition-all">
+                Connect Live Database
+            </button>
+        </div>
+
+        <!-- TAB: BROWSE MARKETPLACE -->
+        <section id="tab-browse" class="tab-pane">
+            <!-- Search & Filtering Header -->
+            <div class="bg-slate-900/40 border border-slate-900 rounded-2xl p-4 sm:p-6 mb-6">
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+                    <!-- Search Input -->
+                    <div class="lg:col-span-2 relative">
+                        <i data-lucide="search" class="w-5 h-5 absolute left-3.5 top-3.5 text-slate-500"></i>
+                        <input type="text" id="search-input" oninput="applyFiltersAndSearch()" placeholder="Search products, brands, models, or shops..." class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-11 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                    </div>
+                    <!-- City Selector -->
+                    <div class="relative">
+                        <i data-lucide="map-pin" class="w-5 h-5 absolute left-3.5 top-3.5 text-slate-500"></i>
+                        <select id="filter-location" onchange="applyFiltersAndSearch()" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-11 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all appearance-none">
+                            <option value="All">All Cities</option>
+                            <option value="Harare">Harare</option>
+                            <option value="Bulawayo">Bulawayo</option>
+                            <option value="Mutare">Mutare</option>
+                            <option value="Gweru">Gweru</option>
+                            <option value="Masvingo">Masvingo</option>
+                        </select>
+                    </div>
+                    <!-- Category Filter -->
+                    <div class="relative">
+                        <i data-lucide="tag" class="w-5 h-5 absolute left-3.5 top-3.5 text-slate-500"></i>
+                        <select id="filter-category" onchange="applyFiltersAndSearch()" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-11 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all appearance-none">
+                            <option value="All">All Categories</option>
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Advanced Filters Section -->
+                <div class="mt-4 pt-4 border-t border-slate-900/60 flex flex-wrap gap-4 items-center justify-between">
+                    <div class="flex flex-wrap gap-3 items-center">
+                        <!-- Rating Filter -->
+                        <div class="flex items-center space-x-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
+                            <span class="text-slate-400">Rating:</span>
+                            <select id="filter-rating" onchange="applyFiltersAndSearch()" class="bg-transparent focus:outline-none font-semibold text-warning">
+                                <option class="text-slate-900" value="0">Any Rating</option>
+                                <option class="text-slate-900" value="4">⭐ 4.0+</option>
+                                <option class="text-slate-900" value="4.5">⭐ 4.5+</option>
+                            </select>
+                        </div>
+
+                        <!-- Price Ranges -->
+                        <div class="flex items-center space-x-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
+                            <span class="text-slate-400">Price Min ($):</span>
+                            <input type="number" id="filter-price-min" oninput="applyFiltersAndSearch()" placeholder="0" class="bg-transparent w-14 font-semibold text-slate-200 focus:outline-none border-b border-slate-800 focus:border-primary-500">
+                            <span class="text-slate-400">Max:</span>
+                            <input type="number" id="filter-price-max" oninput="applyFiltersAndSearch()" placeholder="999" class="bg-transparent w-14 font-semibold text-slate-200 focus:outline-none border-b border-slate-800 focus:border-primary-500">
+                        </div>
+                    </div>
+
+                    <!-- Reset Filters Button -->
+                    <button onclick="resetAllFilters()" class="text-xs text-danger hover:text-rose-400 font-semibold flex items-center space-x-1.5 transition-all">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>Reset Filters</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Products Feed Grid -->
+            <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Loaded dynamically -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="browse-empty-state" class="hidden text-center py-16 bg-slate-900/20 border border-slate-900/50 rounded-2xl">
+                <i data-lucide="slash" class="w-12 h-12 text-slate-500 mx-auto mb-4"></i>
+                <h3 class="font-bold text-slate-300">No items found</h3>
+                <p class="text-slate-500 text-sm mt-1">Try adjusting your search queries or filter attributes.</p>
+            </div>
+        </section>
+
+        <!-- TAB: SELLER PORTAL -->
+        <section id="tab-seller" class="tab-pane hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Left Hand Seller Setup & Management -->
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Portal Authentication Gate -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                        <h3 class="heading-font font-bold text-lg text-slate-200 flex items-center space-x-2">
+                            <i data-lucide="shield-check" class="w-5 h-5 text-primary-500"></i>
+                            <span>Portal Access Login</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-1">Sign in with credentials to access your Seller storefront or Admin dashboard.</p>
+
+                        <!-- If not logged in -->
+                        <div id="portal-login-form" class="mt-4 space-y-3">
+                            <div>
+                                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Email / Username</label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                                        <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                    <input type="email" id="portal-email" placeholder="e.g. seller1@deals.co.zw" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Password</label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                    <input type="password" id="portal-password" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500" onkeydown="if(event.key === 'Enter') handlePortalLogin()">
+                                </div>
+                            </div>
+                            <button onclick="handlePortalLogin()" class="w-full bg-primary-600 hover:bg-primary-500 text-slate-950 font-black py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center space-x-2">
+                                <i data-lucide="log-in" class="w-4 h-4"></i>
+                                <span>Sign In</span>
+                            </button>
+
+                            <!-- Demo Accounts quick links -->
+                            <div class="pt-2 border-t border-slate-800">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Quick-Fill Demo Roles:</p>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <button onclick="quickFillPortal('seller1@deals.co.zw', 'seller1')" class="px-2 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-[10px] text-slate-300 font-bold text-left truncate">
+                                        👤 Seller 1 (Active)
+                                    </button>
+                                    <button onclick="quickFillPortal('seller3@deals.co.zw', 'seller3')" class="px-2 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-[10px] text-slate-300 font-bold text-left truncate">
+                                        👤 Seller 3 (Pending)
+                                    </button>
+                                    <button onclick="quickFillAdmin()" class="col-span-2 px-2 py-1.5 bg-primary-950/20 hover:bg-primary-950/40 border border-primary-500/20 hover:border-primary-500/30 text-primary-400 rounded-lg text-[10px] font-bold text-center">
+                                        🔑 App Administrator (Full Control)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- If logged in as seller -->
+                        <div id="portal-logged-in" class="mt-4 space-y-4 hidden">
+                            <!-- Shop info summary -->
+                            <div id="seller-shop-card" class="p-4 bg-slate-950 border border-slate-800/80 rounded-xl">
+                                <div class="flex items-center space-x-3">
+                                    <img id="seller-shop-logo" src="" class="w-12 h-12 rounded-full object-cover border border-slate-800 bg-slate-900">
+                                    <div>
+                                        <h4 id="seller-shop-name" class="font-bold text-sm text-slate-200 flex items-center gap-1.5"></h4>
+                                        <p id="seller-shop-status" class="text-[10px] uppercase tracking-wider font-extrabold"></p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="hidden">
+                                <select id="seller-identity-selector" onchange="changeSellerIdentity()">
+                                    <!-- Kept hidden so legacy JS doesn't break -->
+                                </select>
+                            </div>
+
+                            <button onclick="handlePortalLogout()" class="w-full bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-slate-950 border border-rose-500/20 hover:border-transparent py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-1.5">
+                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                                <span>Sign Out / Lock Portal</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Setup Shop Profile Form if no Shop -->
+                    <div id="shop-registration-panel" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 hidden">
+                        <h3 class="heading-font font-bold text-lg text-slate-200">Register New Shop</h3>
+                        <p class="text-xs text-slate-400 mt-1">Become a seller and publish products in our unified APK catalog.</p>
+
+                        <form id="shop-reg-form" onsubmit="handleRegisterShop(event)" class="mt-4 space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Shop Name</label>
+                                <input type="text" id="reg-shop-name" required placeholder="e.g. Harare High-Tech Hub" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">WhatsApp E.164 (with country code)</label>
+                                <input type="text" id="reg-shop-whatsapp" required placeholder="e.g. +263777000111" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">EcoCash Payment Number</label>
+                                <input type="text" id="reg-shop-ecocash" required placeholder="e.g. 0777123456" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Location City</label>
+                                <select id="reg-shop-location" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                    <option value="Harare">Harare</option>
+                                    <option value="Bulawayo">Bulawayo</option>
+                                    <option value="Mutare">Mutare</option>
+                                    <option value="Gweru">Gweru</option>
+                                    <option value="Masvingo">Masvingo</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Logo Image URL</label>
+                                <input type="url" id="reg-shop-logo-url" placeholder="https://images.unsplash.com/... or blank" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                            <button type="submit" class="w-full bg-primary-600 hover:bg-primary-500 text-white font-bold py-2 px-4 rounded-xl text-sm transition-all shadow-lg shadow-primary-500/10">
+                                Create My Storefront
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Manage/Edit Shop Socials -->
+                    <div id="shop-socials-panel" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 hidden">
+                        <h3 class="heading-font font-bold text-lg text-slate-200">Social Connections</h3>
+                        <p class="text-xs text-slate-400 mt-1">Connect social links so clients can view your products on other networks.</p>
+
+                        <div class="mt-4 space-y-3.5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Instagram URL</label>
+                                <input type="url" id="edit-shop-instagram" placeholder="e.g. https://instagram.com/myusername" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Facebook Page URL</label>
+                                <input type="url" id="edit-shop-facebook" placeholder="e.g. https://facebook.com/mypage" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">TikTok Account URL</label>
+                                <input type="url" id="edit-shop-tiktok" placeholder="e.g. https://tiktok.com/@mybrand" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs focus:outline-none">
+                            </div>
+                            <button onclick="handleUpdateShopSocials()" class="w-full bg-slate-850 hover:bg-slate-800 border border-slate-750 text-slate-200 py-1.5 rounded-lg text-xs font-bold transition-all">
+                                Update Social Networks
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Hand Product Creation & Listing Feed -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Shop Pending Review / Suspended Panel -->
+                    <div id="seller-pending-panel" class="bg-slate-900 border border-slate-800 rounded-2xl p-8 hidden relative overflow-hidden">
+                        <div class="absolute -right-12 -top-12 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl"></div>
+                        <div class="absolute -left-12 -bottom-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl"></div>
+                        
+                        <div class="text-center py-6 relative">
+                            <div class="w-16 h-16 bg-amber-500/10 border border-amber-500/30 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                                <i data-lucide="clock" class="w-8 h-8 text-amber-500"></i>
+                            </div>
+                            <h3 class="heading-font text-xl font-bold text-slate-100 uppercase tracking-wide">Shop Verification Required</h3>
+                            <p class="text-sm text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
+                                Your shop <span id="pending-shop-name" class="font-extrabold text-slate-200"></span> is currently pending approval by our system administrators.
+                            </p>
+                            <p class="text-xs text-slate-400 mt-3 max-w-md mx-auto leading-relaxed">
+                                To ensure high catalog quality and prevent fraudulent listings, all new merchant registrations must be manually vetted and approved before they can publish listings or configure social connections.
+                            </p>
+                            
+                            <div class="mt-6 flex justify-center space-x-3">
+                                <span class="px-4 py-2 bg-amber-500/10 text-amber-400 rounded-xl text-xs font-black uppercase tracking-wider border border-amber-500/20">
+                                    Status: Pending Approval
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form for Posting Product -->
+                    <div id="add-product-panel" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 hidden">
+                        <h3 class="heading-font font-bold text-lg text-slate-200 flex items-center space-x-2">
+                            <i data-lucide="plus" class="w-5 h-5 text-emerald-500"></i>
+                            <span>List a New Product</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-1">Publish an item. It will instantly show in this web portal and in your connected APK!</p>
+
+                        <form id="product-listing-form" onsubmit="handlePublishProduct(event)" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Item Title</label>
+                                <input type="text" id="listing-title" required placeholder="e.g. iPhone 15 Pro Max 256GB" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Product Category</label>
+                                <select id="listing-category" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                    <!-- Populated dynamically -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Price (Cents - e.g. 1500 for $15.00)</label>
+                                <input type="number" id="listing-price-cents" required placeholder="e.g. 45000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Currency</label>
+                                <select id="listing-currency" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none">
+                                    <option value="USD">USD ($)</option>
+                                    <option value="ZWG">ZWG (ZiG)</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Item Description</label>
+                                <textarea id="listing-description" required rows="3" placeholder="Write full details about quality, memory, condition, warranty..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Image URLs (comma separated)</label>
+                                <input type="text" id="listing-images" placeholder="https://unsplash.com/..., https://..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Custom Location (Defaults to Shop's City)</label>
+                                <input type="text" id="listing-location" placeholder="e.g. Harare CBD, Avondale" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none">
+                            </div>
+                            
+                            <!-- Multi-Media Showcases -->
+                            <div class="md:col-span-2 border-t border-slate-800 pt-4 mt-2">
+                                <h4 class="text-xs font-bold text-slate-300 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                                    <i data-lucide="video" class="w-3.5 h-3.5 text-primary-400"></i>
+                                    <span>Optional Multi-Media Showcase Details</span>
+                                </h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-400 mb-1">Video Ad URL (YouTube/TikTok/Drive)</label>
+                                        <input type="url" id="listing-video-url" placeholder="https://youtube.com/watch?v=..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-400 mb-1">Audio Pitch Recording URL</label>
+                                        <input type="url" id="listing-audio-url" placeholder="https://example.com/audio.mp3" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs focus:outline-none">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="md:col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 px-4 rounded-xl text-sm transition-all shadow-lg shadow-emerald-500/10 mt-2">
+                                Publish Product Listing
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Seller products feed -->
+                    <div id="seller-products-list-panel" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 hidden">
+                        <h3 class="heading-font font-bold text-lg text-slate-200">Your Shop Listings</h3>
+                        <p class="text-xs text-slate-400 mt-1">Manage, delete, and check analytical statistics for your products.</p>
+
+                        <div id="seller-items-table" class="mt-4 space-y-4">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB: ADMIN AREA -->
+        <section id="tab-admin" class="tab-pane hidden">
+            <!-- ADMIN GATE FOR CONFIDENTIAL ACCESS -->
+            <div id="admin-gate-admin" class="max-w-md mx-auto my-12 bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl shadow-primary-500/5 relative overflow-hidden">
+                <div class="absolute -right-12 -top-12 w-32 h-32 bg-primary-600/10 rounded-full blur-2xl"></div>
+                <div class="absolute -left-12 -bottom-12 w-32 h-32 bg-indigo-600/10 rounded-full blur-2xl"></div>
+                
+                <div class="text-center mb-6 relative">
+                    <div class="bg-primary-950/40 border border-primary-500/20 text-primary-400 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                        <i data-lucide="lock" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="heading-font text-xl font-black text-slate-100 font-extrabold uppercase tracking-wide">Confidential Area</h3>
+                    <p class="text-xs text-slate-400 mt-1.5">You are entering the confidential marketplace control dashboard. Administrator authentication is strictly required.</p>
+                </div>
+                
+                <div class="space-y-4 relative">
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Admin Email</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
+                                <i data-lucide="mail" class="w-4 h-4"></i>
+                            </span>
+                            <input type="email" id="admin-gate-email" placeholder="e.g. administrator@deals.co.zw" class="w-full bg-slate-950 border border-slate-800 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 rounded-xl pl-10 pr-4 py-2.5 text-sm font-semibold text-slate-200 transition-all focus:outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Master Key / Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
+                                <i data-lucide="key-round" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="admin-gate-password" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 rounded-xl pl-10 pr-4 py-2.5 text-sm font-semibold text-slate-200 transition-all focus:outline-none" onkeydown="if(event.key === 'Enter') loginAdmin('admin')">
+                        </div>
+                    </div>
+                    <button onclick="loginAdmin('admin')" class="w-full bg-primary-600 hover:bg-primary-500 text-slate-950 font-black py-3 rounded-xl text-xs uppercase tracking-wider transition-all shadow-lg shadow-primary-500/10 flex items-center justify-center space-x-2 mt-2">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>Unlock Admin Session</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ADMIN CONTENT (CONFIDENTIAL) -->
+            <div id="admin-content-admin" class="hidden">
+                <div class="border-b border-slate-800 pb-4 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h2 class="heading-font text-2xl font-black text-slate-100 flex items-center space-x-2">
+                            <i data-lucide="shield" class="w-7 h-7 text-primary-500"></i>
+                            <span>Vivid Cart Administrator Dashboard</span>
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">Review registrations, activate shop fronts, and manage ad orders.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="switchAdminTab('shops')" id="admin-sub-shops" class="px-4 py-2 bg-primary-600 text-white rounded-lg text-xs font-bold transition-all">
+                            Pending Shops (<span id="admin-pending-count">0</span>)
+                        </button>
+                        <button onclick="switchAdminTab('ads')" id="admin-sub-ads" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-lg text-xs font-bold transition-all">
+                            Boost & Feature Requests (<span id="admin-ads-count">0</span>)
+                        </button>
+                        <button onclick="switchAdminTab('setup')" id="admin-sub-setup" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-lg text-xs font-bold transition-all">
+                            Database Setup
+                        </button>
+                        <button onclick="logoutAdmin()" class="px-3 py-2 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-slate-950 border border-rose-500/20 hover:border-transparent rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5" title="Lock Admin Session">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                            <span>Lock Session</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ADMIN SHOPS SUB-TAB -->
+                <div id="admin-panel-shops" class="space-y-4">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                        <h3 class="heading-font font-bold text-lg text-slate-200">Merchant Storefront Approvals</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Approve stores so they can list and publish catalog items dynamically.</p>
+
+                        <div class="overflow-x-auto mt-4">
+                            <table class="w-full text-left text-sm text-slate-300">
+                                <thead class="bg-slate-950 text-[10px] tracking-wider uppercase font-extrabold text-slate-400">
+                                    <tr>
+                                        <th class="p-3">Merchant ID / Name</th>
+                                        <th class="p-3">WhatsApp Number</th>
+                                        <th class="p-3">EcoCash Number</th>
+                                        <th class="p-3">Location</th>
+                                        <th class="p-3">Verification</th>
+                                        <th class="p-3">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-shops-tbody" class="divide-y divide-slate-850">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN BOOST AD ORDERS SUB-TAB -->
+                <div id="admin-panel-ads" class="space-y-4 hidden">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                        <h3 class="heading-font font-bold text-lg text-slate-200">Sponsored Advertising Orders</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Toggle featured exposure or official verified badges for stores that paid their invoices.</p>
+
+                        <div class="overflow-x-auto mt-4">
+                            <table class="w-full text-left text-sm text-slate-300">
+                                <thead class="bg-slate-950 text-[10px] tracking-wider uppercase font-extrabold text-slate-400">
+                                    <tr>
+                                        <th class="p-3">Order ID</th>
+                                        <th class="p-3">Shop ID</th>
+                                        <th class="p-3">Product ID</th>
+                                        <th class="p-3">Ad Plan</th>
+                                        <th class="p-3">Price Paid</th>
+                                        <th class="p-3">Status</th>
+                                        <th class="p-3">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-ads-tbody" class="divide-y divide-slate-850">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN DATABASE SETUP SUB-TAB -->
+                <div id="admin-panel-setup" class="space-y-4 hidden">
+                    <div class="max-w-3xl mx-auto space-y-6">
+                        <!-- Connect Credentials -->
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                            <div class="border-b border-slate-850 pb-4 mb-4">
+                                <h2 class="heading-font font-bold text-xl text-slate-100 flex items-center space-x-2.5">
+                                    <i data-lucide="key" class="w-6 h-6 text-emerald-400"></i>
+                                    <span>Sync with your Supabase Database URL</span>
+                                </h2>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1">Link your website directly to your remote Supabase cloud database instance. When connected, any item uploaded on this website shows inside your Android APK instantly!</p>
+
+                            <div class="mt-6 space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Supabase API URL</label>
+                                    <input type="text" id="setup-supabase-url" placeholder="https://your-project-ref.supabase.co" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Supabase Anonymous Anon Key</label>
+                                    <input type="password" id="setup-supabase-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Database Write Secret (RLS Key)</label>
+                                    <input type="password" id="setup-supabase-secret" placeholder="e.g. my_custom_handshake_secret_code" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                </div>
+                                <div class="flex space-x-3 pt-2">
+                                    <button onclick="saveSupabaseConfig()" class="bg-primary-600 hover:bg-primary-500 text-slate-950 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all shadow-lg shadow-primary-500/10">
+                                        Save Credentials & Reconnect
+                                    </button>
+                                    <button onclick="clearSupabaseConfig()" class="bg-slate-950 hover:bg-slate-900 border border-slate-850 text-slate-400 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all">
+                                        Clear / Use Local Mock Database
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step-by-Step guide -->
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                            <h3 class="heading-font font-bold text-lg text-slate-200 flex items-center space-x-2">
+                                <i data-lucide="help-circle" class="w-5 h-5 text-indigo-400"></i>
+                                <span>How do I set up and host my live website & APK synchronization?</span>
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Follow this quick 3-step blueprint to host this website live and connect it to your Android APK.</p>
+
+                            <ol class="mt-6 space-y-5 text-sm text-slate-300">
+                                <li class="flex items-start space-x-3">
+                                    <span class="bg-indigo-950 border border-indigo-800 text-indigo-300 rounded-full w-6 h-6 flex items-center justify-center shrink-0 font-bold text-xs mt-0.5">1</span>
+                                    <div class="w-full">
+                                        <h4 class="font-bold text-slate-200">Set Up Your Free Supabase Database</h4>
+                                        <p class="text-xs text-slate-400 mt-0.5">Go to <a href="https://supabase.com" target="_blank" class="text-primary-400 hover:underline">supabase.com</a>, register for a free account, and create a project. In your project's **SQL Editor**, paste the database schema SQL with our specialized security controls & RLS policies.</p>
+                                        
+                                        <!-- Accordion block to view/copy the SQL directly inline -->
+                                        <div class="mt-3 border border-slate-800 bg-slate-950 rounded-xl overflow-hidden">
+                                            <button onclick="toggleSqlSchemaPanel()" class="w-full flex items-center justify-between px-4 py-3 bg-slate-900/40 hover:bg-slate-900 text-xs font-bold text-slate-300 transition-all">
+                                                <span class="flex items-center space-x-2">
+                                                    <i data-lucide="terminal" class="w-4 h-4 text-primary-400"></i>
+                                                    <span>View & Copy Inline Supabase SQL Schema (with RLS Keys)</span>
+                                                </span>
+                                                <i data-lucide="chevron-down" id="sql-chevron" class="w-4 h-4 transition-transform duration-200"></i>
+                                            </button>
+                                            <div id="sql-schema-panel" class="hidden p-4 border-t border-slate-900 bg-slate-950">
+                                                <div class="flex items-center justify-between mb-2">
+                                                    <span class="text-[10px] text-slate-500 uppercase font-black tracking-widest">PostgreSQL Schema & RLS Rules</span>
+                                                    <button onclick="copySqlSchemaToClipboard()" id="copy-sql-btn" class="flex items-center space-x-1 text-[11px] font-bold text-primary-400 hover:text-primary-300 transition-all bg-primary-500/10 px-2.5 py-1 rounded-lg">
+                                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                                        <span id="copy-sql-btn-text">Copy SQL Script</span>
+                                                    </button>
+                                                </div>
+                                                <pre class="text-[11px] text-slate-400 font-medium overflow-x-auto p-3 bg-slate-950 border border-slate-900 rounded-lg max-h-60 no-scrollbar mono-font select-all" id="sql-schema-code">-- ============================================================================
+-- VIVID CART - SUPABASE DATABASE SCHEMA & ROLE-BASED ACCESS CONTROL (RBAC)
+-- ============================================================================
+-- This SQL script sets up the tables, triggers, helper functions, and Row-Level 
+-- Security (RLS) policies for the Vivid Cart advertising marketplace.
+-- ============================================================================
+
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- 1. TABLE CREATION
+CREATE TABLE public.profiles (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    full_name TEXT NOT NULL,
+    phone_e164 TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE public.user_roles (
+    id BIGSERIAL PRIMARY KEY,
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'seller', 'admin')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(user_id, role)
+);
+
+CREATE TABLE public.shops (
+    id BIGSERIAL PRIMARY KEY,
+    owner_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL UNIQUE,
+    slug TEXT NOT NULL UNIQUE,
+    logo_url TEXT,
+    whatsapp_e164 TEXT NOT NULL,
+    ecocash_number TEXT NOT NULL,
+    is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'suspended')),
+    location TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE public.categories (
+    id BIGSERIAL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE public.products (
+    id BIGSERIAL PRIMARY KEY,
+    shop_id BIGINT REFERENCES public.shops(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT,
+    price_cents BIGINT NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'USD',
+    images TEXT[] NOT NULL DEFAULT '{}',
+    category_id BIGINT REFERENCES public.categories(id) ON DELETE SET NULL,
+    is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+    views BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE public.ad_orders (
+    id BIGSERIAL PRIMARY KEY,
+    shop_id BIGINT REFERENCES public.shops(id) ON DELETE CASCADE,
+    product_id BIGINT REFERENCES public.products(id) ON DELETE SET NULL,
+    plan TEXT NOT NULL CHECK (plan IN ('boost', 'feature', 'verified')),
+    amount_cents BIGINT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'expired')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 2. SECURITY HANDSHAKE KEYS & RBAC CONFIGURATION
+CREATE OR REPLACE FUNCTION public.check_write_permission()
+RETURNS BOOLEAN AS $$
+DECLARE
+    client_handshake_key TEXT;
+BEGIN
+    client_handshake_key := current_setting('global.headers', true)::json->>'X-Vivid-Auth-Key';
+    IF client_handshake_key = 'Nhunge7A' THEN
+        RETURN true;
+    END IF;
+    RETURN false;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.is_admin(user_id UUID)
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.user_roles 
+        WHERE user_roles.user_id = $1 AND role = 'admin'
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Trigger to auto-create profile and role on register
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO public.profiles (id, full_name, phone_e164)
+    VALUES (
+        new.id,
+        COALESCE(new.raw_user_meta_data->>'full_name', 'Vivid User'),
+        COALESCE(new.raw_user_meta_data->>'phone', '')
+    );
+
+    INSERT INTO public.user_roles (user_id, role)
+    VALUES (new.id, 'customer');
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR TRIGGER on_auth_user_created
+    AFTER INSERT ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- 3. ROW-LEVEL SECURITY (RLS) POLICIES with Handshake Key Security
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.shops ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ad_orders ENABLE ROW LEVEL SECURITY;
+
+-- PROFILES POLICIES
+CREATE POLICY "Public profiles are viewable by everyone" 
+    ON public.profiles FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure profile modification" 
+    ON public.profiles FOR ALL 
+    USING (public.check_write_permission() OR auth.uid() = id)
+    WITH CHECK (public.check_write_permission() OR auth.uid() = id);
+
+-- USER_ROLES POLICIES
+CREATE POLICY "User roles viewable by self and admin" 
+    ON public.user_roles FOR SELECT 
+    USING (auth.uid() = user_id OR public.is_admin(auth.uid()));
+
+CREATE POLICY "Secure roles modification" 
+    ON public.user_roles FOR ALL 
+    USING (public.check_write_permission() OR public.is_admin(auth.uid()))
+    WITH CHECK (public.check_write_permission() OR public.is_admin(auth.uid()));
+
+-- SHOPS POLICIES
+CREATE POLICY "Shops are viewable by everyone" 
+    ON public.shops FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure shops modification" 
+    ON public.shops FOR ALL 
+    USING (public.check_write_permission() OR public.is_admin(auth.uid()))
+    WITH CHECK (public.check_write_permission() OR public.is_admin(auth.uid()));
+
+-- CATEGORIES POLICIES
+CREATE POLICY "Categories are viewable by everyone" 
+    ON public.categories FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure categories modification" 
+    ON public.categories FOR ALL 
+    USING (public.check_write_permission() OR public.is_admin(auth.uid()))
+    WITH CHECK (public.check_write_permission() OR public.is_admin(auth.uid()));
+
+-- PRODUCTS POLICIES
+CREATE POLICY "Products are viewable by everyone" 
+    ON public.products FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure products modification" 
+    ON public.products FOR ALL 
+    USING (public.check_write_permission() OR public.is_admin(auth.uid()))
+    WITH CHECK (public.check_write_permission() OR public.is_admin(auth.uid()));
+
+-- AD_ORDERS POLICIES
+CREATE POLICY "Ad orders are viewable by everyone" 
+    ON public.ad_orders FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure ad orders modification" 
+    ON public.ad_orders FOR ALL 
+    USING (public.check_write_permission() OR public.is_admin(auth.uid()))
+    WITH CHECK (public.check_write_permission() OR public.is_admin(auth.uid()));</pre>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="flex items-start space-x-3">
+                                    <span class="bg-indigo-950 border border-indigo-800 text-indigo-300 rounded-full w-6 h-6 flex items-center justify-center shrink-0 font-bold text-xs mt-0.5">2</span>
+                                    <div>
+                                        <h4 class="font-bold text-slate-200">Host This Website Free in One Click</h4>
+                                        <p class="text-xs text-slate-400 mt-0.5">Upload this <code class="mono-font bg-slate-950 px-1.5 py-0.5 rounded text-emerald-400">index.html</code> file to free hosts like **Netlify**, **Vercel**, or **GitHub Pages**. After deploying, your sellers will have an instant live website URL to submit items!</p>
+                                    </div>
+                                </li>
+                                <li class="flex items-start space-x-3">
+                                    <span class="bg-indigo-950 border border-indigo-800 text-indigo-300 rounded-full w-6 h-6 flex items-center justify-center shrink-0 font-bold text-xs mt-0.5">3</span>
+                                    <div>
+                                        <h4 class="font-bold text-slate-200">Connect the Live URL to Your Android APK</h4>
+                                        <p class="text-xs text-slate-400 mt-0.5">Once you give me your live URL or Supabase credentials, we configure the **OkHttp/Retrofit Client** in your APK. Sellers will use the web app, and items instantly synchronize in real-time onto the Android app screen!</p>
+                                    </div>
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB: DATABASE SETUP -->
+        <section id="tab-setup-deprecated" class="hidden" style="display:none !important;">
+            <!-- SETUP CONTENT (CONFIDENTIAL) -->
+            <div id="admin-content-setup-deprecated" class="hidden">
+                <div class="max-w-3xl mx-auto space-y-6">
+                    <!-- Connect Credentials -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-850 pb-4 mb-4">
+                            <h2 class="heading-font font-bold text-xl text-slate-100 flex items-center space-x-2.5">
+                                <i data-lucide="key" class="w-6 h-6 text-emerald-400"></i>
+                                <span>Sync with your Supabase Database URL</span>
+                            </h2>
+                            <button onclick="logoutAdmin()" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-slate-950 border border-rose-500/20 hover:border-transparent rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5" title="Lock Admin Session">
+                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                                <span>Lock Session</span>
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">Link your website directly to your remote Supabase cloud database instance. When connected, any item uploaded on this website shows inside your Android APK instantly!</p>
+
+                    <div class="mt-6 space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Supabase API URL</label>
+                            <input type="text" id="setup-supabase-url-deprecated" placeholder="https://your-project-ref.supabase.co" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Supabase Anonymous Anon Key</label>
+                            <input type="password" id="setup-supabase-key-deprecated" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Database Write Secret (RLS Key)</label>
+                            <input type="password" id="setup-supabase-secret-deprecated" placeholder="e.g. my_custom_handshake_secret_code" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        </div>
+                        <div class="flex space-x-3 pt-2">
+                            <button onclick="saveSupabaseConfig()" class="bg-primary-600 hover:bg-primary-500 text-white px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all shadow-lg shadow-primary-500/10">
+                                Save Credentials & Reconnect
+                            </button>
+                            <button onclick="clearSupabaseConfig()" class="bg-slate-950 hover:bg-slate-900 border border-slate-850 text-slate-400 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all">
+                                Clear / Use Local Mock Database
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step-by-Step guide -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                    <h3 class="heading-font font-bold text-lg text-slate-200 flex items-center space-x-2">
+                        <i data-lucide="help-circle" class="w-5 h-5 text-indigo-400"></i>
+                        <span>How do I set up and host my live website & APK synchronization?</span>
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Follow this quick 3-step blueprint to host this website live and connect it to your Android APK.</p>
+
+                    <ol class="mt-6 space-y-5 text-sm text-slate-300">
+                        <li class="flex items-start space-x-3">
+                            <span class="bg-indigo-950 border border-indigo-800 text-indigo-300 rounded-full w-6 h-6 flex items-center justify-center shrink-0 font-bold text-xs mt-0.5">1</span>
+                            <div class="w-full">
+                                <h4 class="font-bold text-slate-200">Set Up Your Free Supabase Database</h4>
+                                <p class="text-xs text-slate-400 mt-0.5">Go to <a href="https://supabase.com" target="_blank" class="text-primary-400 hover:underline">supabase.com</a>, register for a free account, and create a project. In your project's **SQL Editor**, paste the database schema SQL with our specialized security controls & RLS policies.</p>
+                                
+                                <!-- Accordion block to view/copy the SQL directly inline -->
+                                <div class="mt-3 border border-slate-800 bg-slate-950 rounded-xl overflow-hidden">
+                                    <button onclick="toggleSqlSchemaPanel()" class="w-full flex items-center justify-between px-4 py-3 bg-slate-900/40 hover:bg-slate-900 text-xs font-bold text-slate-300 transition-all">
+                                        <span class="flex items-center space-x-2">
+                                            <i data-lucide="terminal" class="w-4 h-4 text-primary-400"></i>
+                                            <span>View & Copy Inline Supabase SQL Schema (with RLS Keys)</span>
+                                        </span>
+                                        <i data-lucide="chevron-down" id="sql-chevron" class="w-4 h-4 transition-transform duration-200"></i>
+                                    </button>
+                                    <div id="sql-schema-panel" class="hidden p-4 border-t border-slate-900 bg-slate-950">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span class="text-[10px] text-slate-500 uppercase font-black tracking-widest">PostgreSQL Schema & RLS Rules</span>
+                                            <button onclick="copySqlSchemaToClipboard()" id="copy-sql-btn" class="flex items-center space-x-1 text-[11px] font-bold text-primary-400 hover:text-primary-300 transition-all bg-primary-500/10 px-2.5 py-1 rounded-lg">
+                                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                                <span id="copy-sql-btn-text">Copy SQL Script</span>
+                                            </button>
+                                        </div>
+                                        <pre class="text-[11px] text-slate-400 font-medium overflow-x-auto p-3 bg-slate-950 border border-slate-900 rounded-lg max-h-60 no-scrollbar mono-font select-all" id="sql-schema-code">-- ============================================================================
+-- VIVID CART - SUPABASE DATABASE SCHEMA & ROLE-BASED ACCESS CONTROL (RBAC)
+-- ============================================================================
+-- This SQL script sets up the tables, triggers, helper functions, and Row-Level 
+-- Security (RLS) policies for the Vivid Cart advertising marketplace.
+-- ============================================================================
+
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- 1. TABLE CREATION
+CREATE TABLE public.profiles (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    full_name TEXT NOT NULL,
+    phone_e164 TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE public.user_roles (
+    user_id UUID PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('customer', 'seller', 'admin')) DEFAULT 'customer'
+);
+
+CREATE TABLE public.shops (
+    id SERIAL PRIMARY KEY,
+    owner_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    logo_url TEXT NOT NULL,
+    whatsapp_e164 TEXT NOT NULL,
+    ecocash_number TEXT NOT NULL,
+    is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    status TEXT NOT NULL CHECK (status IN ('pending', 'active', 'suspended')) DEFAULT 'pending'
+);
+
+CREATE TABLE public.categories (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    parent_id INTEGER REFERENCES public.categories(id) ON DELETE SET NULL
+);
+
+CREATE TABLE public.products (
+    id SERIAL PRIMARY KEY,
+    shop_id INTEGER NOT NULL REFERENCES public.shops(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    description TEXT NOT NULL,
+    price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+    currency TEXT NOT NULL CHECK (currency IN ('USD', 'ZWG')) DEFAULT 'USD',
+    category_id INTEGER NOT NULL REFERENCES public.categories(id) ON DELETE CASCADE,
+    images TEXT[] NOT NULL DEFAULT '{}',
+    is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+    featured_until TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE public.ad_orders (
+    id SERIAL PRIMARY KEY,
+    shop_id INTEGER NOT NULL REFERENCES public.shops(id) ON DELETE CASCADE,
+    product_id INTEGER REFERENCES public.products(id) ON DELETE SET NULL,
+    plan TEXT NOT NULL CHECK (plan IN ('boost', 'feature', 'verified')),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    status TEXT NOT NULL CHECK (status IN ('pending', 'paid')) DEFAULT 'pending',
+    paid_at TIMESTAMPTZ
+);
+
+-- 2. HELPER FUNCTIONS FOR ROLE-BASED ACCESS CONTROL (RBAC) & SECURE WRITE ACCESS
+CREATE OR REPLACE FUNCTION public.check_write_permission()
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN COALESCE(
+        current_setting('request.headers', true)::json->>'x-vivid-auth-key',
+        ''
+    ) = 'my_custom_handshake_secret_code'; -- Change this to your custom secret!
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.is_admin(user_id UUID)
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.user_roles 
+        WHERE user_roles.user_id = $1 AND role = 'admin'
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.is_seller(user_id UUID)
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.user_roles 
+        WHERE user_roles.user_id = $1 AND role = 'seller'
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO public.profiles (id, full_name, phone_e164)
+    VALUES (
+        new.id,
+        COALESCE(new.raw_user_meta_data->>'full_name', 'Vivid User'),
+        COALESCE(new.raw_user_meta_data->>'phone', '')
+    );
+
+    INSERT INTO public.user_roles (user_id, role)
+    VALUES (new.id, 'customer');
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE TRIGGER on_auth_user_created
+    AFTER INSERT ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- 3. ROW-LEVEL SECURITY (RLS) POLICIES with Handshake Key Security
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.shops ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ad_orders ENABLE ROW LEVEL SECURITY;
+
+-- PROFILES POLICIES
+CREATE POLICY "Public profiles are viewable by everyone" 
+    ON public.profiles FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure profiles modification" 
+    ON public.profiles FOR ALL
+    USING (public.check_write_permission() OR auth.uid() = id)
+    WITH CHECK (public.check_write_permission() OR auth.uid() = id);
+
+-- USER_ROLES POLICIES
+CREATE POLICY "Public roles are viewable by everyone" 
+    ON public.user_roles FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure user roles modification" 
+    ON public.user_roles FOR ALL 
+    USING (public.check_write_permission() OR public.is_admin(auth.uid()))
+    WITH CHECK (public.check_write_permission() OR public.is_admin(auth.uid()));
+
+-- SHOPS POLICIES
+CREATE POLICY "Shops are viewable by everyone" 
+    ON public.shops FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure shops modification" 
+    ON public.shops FOR ALL 
+    USING (public.check_write_permission() OR public.is_admin(auth.uid()))
+    WITH CHECK (public.check_write_permission() OR public.is_admin(auth.uid()));
+
+-- CATEGORIES POLICIES
+CREATE POLICY "Categories are viewable by everyone" 
+    ON public.categories FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure categories modification" 
+    ON public.categories FOR ALL 
+    USING (public.check_write_permission() OR public.is_admin(auth.uid()))
+    WITH CHECK (public.check_write_permission() OR public.is_admin(auth.uid()));
+
+-- PRODUCTS POLICIES
+CREATE POLICY "Products are viewable by everyone" 
+    ON public.products FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure products modification" 
+    ON public.products FOR ALL 
+    USING (public.check_write_permission() OR public.is_admin(auth.uid()))
+    WITH CHECK (public.check_write_permission() OR public.is_admin(auth.uid()));
+
+-- AD_ORDERS POLICIES
+CREATE POLICY "Ad orders are viewable by everyone" 
+    ON public.ad_orders FOR SELECT 
+    USING (true);
+
+CREATE POLICY "Secure ad orders modification" 
+    ON public.ad_orders FOR ALL 
+    USING (public.check_write_permission() OR public.is_admin(auth.uid()))
+    WITH CHECK (public.check_write_permission() OR public.is_admin(auth.uid()));</pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <span class="bg-indigo-950 border border-indigo-800 text-indigo-300 rounded-full w-6 h-6 flex items-center justify-center shrink-0 font-bold text-xs mt-0.5">2</span>
+                            <div>
+                                <h4 class="font-bold text-slate-200">Host This Website Free in One Click</h4>
+                                <p class="text-xs text-slate-400 mt-0.5">Upload this <code class="mono-font bg-slate-950 px-1.5 py-0.5 rounded text-emerald-400">index.html</code> file to free hosts like **Netlify**, **Vercel**, or **GitHub Pages**. After deploying, your sellers will have an instant live website URL to submit items!</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <span class="bg-indigo-950 border border-indigo-800 text-indigo-300 rounded-full w-6 h-6 flex items-center justify-center shrink-0 font-bold text-xs mt-0.5">3</span>
+                            <div>
+                                <h4 class="font-bold text-slate-200">Connect the Live URL to Your Android APK</h4>
+                                <p class="text-xs text-slate-400 mt-0.5">Once you give me your live URL or Supabase credentials, we configure the **OkHttp/Retrofit Client** in your APK. Sellers will use the web app, and items instantly synchronize in real-time onto the Android app screen!</p>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- PRODUCT DETAIL SHEET MODAL -->
+    <div id="product-detail-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <!-- Close overlay -->
+        <div onclick="closeProductDetail()" class="absolute inset-0"></div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto z-10 relative shadow-2xl">
+            <!-- Modal Header -->
+            <div class="sticky top-0 bg-slate-900/90 backdrop-blur px-6 py-4 border-b border-slate-800 flex justify-between items-center z-10">
+                <h3 class="heading-font text-lg font-bold text-slate-200">Item Presentation Showcase</h3>
+                <button onclick="closeProductDetail()" class="bg-slate-950 hover:bg-slate-800 p-2 rounded-full text-slate-400 hover:text-slate-200 transition-all">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="p-6 space-y-6">
+                <!-- Images slider (Simulated) -->
+                <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800/60 aspect-video flex items-center justify-center">
+                    <img id="detail-product-image" src="" class="absolute inset-0 w-full h-full object-cover">
+                    <!-- Featured Badge -->
+                    <span id="detail-product-featured" class="absolute top-4 left-4 bg-gradient-to-r from-warning to-amber-600 text-slate-950 text-[10px] font-black uppercase px-2.5 py-1 rounded-lg tracking-wider hidden flex items-center space-x-1">
+                        <i data-lucide="zap" class="w-3 h-3"></i><span>BOOSTED</span>
+                    </span>
+                </div>
+
+                <!-- Product metadata -->
+                <div>
+                    <h2 id="detail-product-title" class="heading-font text-2xl font-black text-slate-100 leading-tight"></h2>
+                    <div class="flex flex-wrap gap-2.5 mt-2.5 items-center">
+                        <span id="detail-product-price" class="text-xl font-black text-primary-400"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+                        <span id="detail-product-location" class="text-xs text-slate-400 font-semibold flex items-center space-x-1">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-500"></i><span id="detail-product-location-text"></span>
+                        </span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+                        <span id="detail-product-views" class="text-xs text-slate-400 font-semibold flex items-center space-x-1">
+                            <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-500"></i><span id="detail-product-views-text">0 views</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Description</h4>
+                    <p id="detail-product-description" class="text-sm text-slate-300 leading-relaxed bg-slate-950/40 p-4 rounded-xl border border-slate-850"></p>
+                </div>
+
+                <!-- Multi-Media Showcase (Video / Audio pitches) -->
+                <div id="detail-multimedia-showcase" class="hidden space-y-4">
+                    <h4 class="text-xs font-bold uppercase tracking-widest text-slate-400 border-b border-slate-800 pb-1.5">Multi-Media Pitch Demo</h4>
+                    
+                    <!-- Video Clip -->
+                    <div id="detail-video-container" class="hidden items-center justify-between bg-slate-950 p-4 border border-slate-850 rounded-xl">
+                        <div class="flex items-center space-x-3">
+                            <div class="bg-primary-950 p-2.5 rounded-xl text-primary-400">
+                                <i data-lucide="clapperboard" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h5 class="text-xs font-bold text-slate-200">Video Ad Demonstration</h5>
+                                <p class="text-[10px] text-slate-400">Full showcase of product condition</p>
+                            </div>
+                        </div>
+                        <a id="detail-video-link" href="#" target="_blank" class="px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1">
+                            <span>Watch</span> <i data-lucide="external-link" class="w-3 h-3"></i>
+                        </a>
+                    </div>
+
+                    <!-- Audio Pitch -->
+                    <div id="detail-audio-container" class="hidden bg-slate-950 p-4 border border-slate-850 rounded-xl space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="bg-emerald-950 p-2.5 rounded-xl text-emerald-400">
+                                    <i data-lucide="volume-2" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h5 class="text-xs font-bold text-slate-200">Audio Voice Pitch</h5>
+                                    <p class="text-[10px] text-slate-400">Sellers narration and description</p>
+                                </div>
+                            </div>
+                            <button id="detail-audio-play-btn" onclick="toggleAudioPitchPlay()" class="p-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 rounded-full transition-all">
+                                <i data-lucide="play" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div id="detail-audio-player-ui" class="hidden">
+                            <div class="flex items-center space-x-2">
+                                <div class="flex-grow h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                    <div id="detail-audio-progress" class="w-0 h-full bg-emerald-400 transition-all duration-300"></div>
+                                </div>
+                                <span id="detail-audio-timer" class="mono-font text-[10px] text-slate-400">0:00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seller Info & Contacts -->
+                <div class="border-t border-slate-800 pt-6">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3.5">Seller Information</h4>
+                    <div class="flex items-center justify-between p-4 bg-slate-950 rounded-2xl border border-slate-850">
+                        <div class="flex items-center space-x-3">
+                            <img id="detail-shop-logo" src="" class="w-11 h-11 rounded-full object-cover">
+                            <div>
+                                <h4 id="detail-shop-name" class="font-bold text-sm text-slate-200 flex items-center gap-1.5"></h4>
+                                <div class="flex items-center space-x-2 mt-0.5">
+                                    <span id="detail-shop-rating" class="text-xs font-extrabold text-warning"></span>
+                                    <span class="text-[10px] text-slate-500 font-medium" id="detail-shop-reviews-count"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Verified indicator -->
+                        <span id="detail-shop-verified" class="hidden px-2.5 py-1 bg-emerald-950/40 border border-emerald-500/20 text-emerald-400 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center space-x-1">
+                            <i data-lucide="verified" class="w-3.5 h-3.5"></i><span>VERIFIED</span>
+                        </span>
+                    </div>
+
+                    <!-- Actions Panel -->
+                    <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Direct Whatsapp Link -->
+                        <a id="detail-whatsapp-btn" href="#" target="_blank" onclick="incrementClickCount('conversions')" class="flex items-center justify-center space-x-2 bg-success text-slate-950 hover:bg-emerald-400 font-extrabold py-3 rounded-xl transition-all shadow-lg shadow-success/10">
+                            <i data-lucide="message-square" class="w-5 h-5"></i>
+                            <span>Chat on WhatsApp</span>
+                        </a>
+
+                        <!-- EcoCash Account Revealed -->
+                        <button onclick="revealEcoCashNumber()" class="flex items-center justify-center space-x-2 bg-slate-850 hover:bg-slate-800 text-slate-200 border border-slate-750 font-bold py-3 rounded-xl transition-all">
+                            <i data-lucide="wallet" class="w-5 h-5"></i>
+                            <span id="ecocash-reveal-btn-text">Reveal EcoCash Number</span>
+                        </button>
+                    </div>
+
+                    <!-- Shop Social Badging -->
+                    <div id="detail-shop-socials" class="hidden mt-4 pt-4 border-t border-slate-850 flex items-center justify-center space-x-4">
+                        <span class="text-xs font-semibold text-slate-500">Visit Seller socials:</span>
+                        <a id="detail-social-instagram" href="#" target="_blank" class="p-1.5 bg-slate-850 hover:bg-slate-800 rounded-lg text-rose-400 hover:text-rose-300 transition-all hidden"><i data-lucide="instagram" class="w-4 h-4"></i></a>
+                        <a id="detail-social-facebook" href="#" target="_blank" class="p-1.5 bg-slate-850 hover:bg-slate-800 rounded-lg text-indigo-400 hover:text-indigo-300 transition-all hidden"><i data-lucide="facebook" class="w-4 h-4"></i></a>
+                        <a id="detail-social-tiktok" href="#" target="_blank" class="p-1.5 bg-slate-850 hover:bg-slate-800 rounded-lg text-white hover:text-slate-300 transition-all hidden"><i data-lucide="music" class="w-4 h-4"></i></a>
+                    </div>
+                </div>
+
+                <!-- Reviews Module -->
+                <div class="border-t border-slate-850 pt-6">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Customer Reviews for this Seller</h4>
+                    
+                    <div id="detail-reviews-list" class="space-y-3">
+                        <!-- Loaded dynamically -->
+                    </div>
+
+                    <!-- Submit Review Form -->
+                    <div class="bg-slate-950/40 border border-slate-850 rounded-2xl p-4 mt-4 space-y-3">
+                        <h5 class="text-xs font-bold text-slate-300">Submit a Seller Review</h5>
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="text" id="review-name" placeholder="Your name" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none text-slate-200">
+                            <!-- Star Select -->
+                            <select id="review-stars" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-warning focus:outline-none font-bold">
+                                <option value="5">⭐⭐⭐⭐⭐ 5 Stars</option>
+                                <option value="4">⭐⭐⭐⭐ 4 Stars</option>
+                                <option value="3">⭐⭐⭐ 3 Stars</option>
+                                <option value="2">⭐⭐ 2 Stars</option>
+                                <option value="1">⭐ 1 Star</option>
+                            </select>
+                        </div>
+                        <textarea id="review-comment" rows="2" placeholder="Write your comments about this seller..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none text-slate-300"></textarea>
+                        <button onclick="submitReviewForm()" class="bg-primary-600 hover:bg-primary-500 text-white font-bold py-1.5 px-4 rounded-lg text-xs transition-all float-right">
+                            Submit Review
+                        </button>
+                        <div class="clear-both"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CORE APPLICATION JAVASCRIPT LOGIC -->
+    <script>
+        // MOCK STATE FOR OFFLINE SIMULATION IN MEMORY
+        let mockCategories = [
+            { id: 1, name: "Electronics & Phones", slug: "electronics" },
+            { id: 2, name: "Fashion & Clothes", slug: "fashion" },
+            { id: 3, name: "Home & Furniture", slug: "home" },
+            { id: 4, name: "Automobiles & Parts", slug: "vehicles" },
+            { id: 5, name: "Groceries & Daily Essentials", slug: "groceries" }
+        ];
+
+        let mockShops = [
+            { id: 1, owner_id: "seller1@vivid.com", name: "Apex Gadgets Zimbabwe", slug: "apex-gadgets", logo_url: "https://images.unsplash.com/photo-1531403009284-440f080d1e12", whatsapp_e164: "+263772888222", ecocash_number: "0772888222", is_verified: true, status: "active", instagram_url: "https://instagram.com", facebook_url: "https://facebook.com", tiktok_url: "", rating: 4.8, rating_count: 14, location: "Harare" },
+            { id: 2, owner_id: "seller2@vivid.com", name: "TrendSetter Apparel", slug: "trendsetter", logo_url: "https://images.unsplash.com/photo-1441986300917-64674bd600d8", whatsapp_e164: "+263771999333", ecocash_number: "0771999333", is_verified: false, status: "active", instagram_url: "https://instagram.com", facebook_url: "", tiktok_url: "https://tiktok.com", rating: 4.2, rating_count: 5, location: "Bulawayo" },
+            { id: 3, owner_id: "seller3@vivid.com", name: "QuickShop Grocery Mart", slug: "quickshop", logo_url: "https://images.unsplash.com/photo-1542838132-92c53300491e", whatsapp_e164: "+263773111444", ecocash_number: "0773111444", is_verified: true, status: "pending", instagram_url: "", facebook_url: "", tiktok_url: "", rating: 4.0, rating_count: 2, location: "Mutare" }
+        ];
+
+        let mockProducts = [
+            { id: 1, shop_id: 1, title: "iPhone 15 Pro Max - 256GB Gold", slug: "iphone-15-pro-max", description: "Brand new sealed box iPhone 15 Pro Max. Gold Titanium color, factory unlocked, 1 year Apple global warranty. Quick delivery in Harare CBD.", price_cents: 125000, currency: "USD", category_id: 1, images: ["https://images.unsplash.com/photo-1695048133142-1a20484d2569"], is_featured: true, location: "Harare", views: 242, clicks: 88, conversions: 24, video_url: "https://www.youtube.com/watch?v=XHOmBV4js_E", audio_url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
+            { id: 2, shop_id: 1, title: "PlayStation 5 Digital Edition Console", slug: "ps5-digital", description: "Slightly used digital edition PS5. Includes 2 dualsense controllers, charging dock, HDMI cable. All original packaging included. Works perfectly.", price_cents: 48000, currency: "USD", category_id: 1, images: ["https://images.unsplash.com/photo-1606813907291-d86efa9b94db"], is_featured: false, location: "Harare", views: 104, clicks: 42, conversions: 11, video_url: "", audio_url: "" },
+            { id: 3, shop_id: 2, title: "Vintage Oversized Unisex Denim Jacket", slug: "vintage-denim-jacket", description: "Premium retro oversized denim jacket, unisex fashion fit. Heavyweight cotton, dual chest pockets, available in S, M, L, XL.", price_cents: 3500, currency: "USD", category_id: 2, images: ["https://images.unsplash.com/photo-1576995853123-5a10305d93c0"], is_featured: true, location: "Bulawayo", views: 95, clicks: 31, conversions: 8, video_url: "", audio_url: "" },
+            { id: 4, shop_id: 2, title: "Air Jordan 4 Retro 'Military Blue'", slug: "jordan-4-military-blue", description: "Authentic AJ4 Retro Sneakers in Military Blue. Sizes US 8 - 12 available. Fast shipping across Zimbabwe via Courier.", price_cents: 22000, currency: "USD", category_id: 2, images: ["https://images.unsplash.com/photo-1597045566677-8cf032ed6634"], is_featured: false, location: "Bulawayo", views: 185, clicks: 65, conversions: 14, video_url: "", audio_url: "" }
+        ];
+
+        let mockReviews = [
+            { id: 1, shop_id: 1, reviewer_name: "Tinashe M.", rating: 5, comment: "Authentic devices and rapid response! Recommended seller in Harare." },
+            { id: 2, shop_id: 1, reviewer_name: "Ruvimbo C.", rating: 5, comment: "I bought the iPhone 15, transaction went super smooth." },
+            { id: 3, shop_id: 2, reviewer_name: "Ngonidzashe J.", rating: 4, comment: "Great fitting denim jacket. Shipping took an extra day but worth it." }
+        ];
+
+        let mockAdOrders = [
+            { id: 1, shop_id: 1, product_id: 1, plan: "boost", amount_cents: 1500, status: "paid" },
+            { id: 2, shop_id: 2, product_id: 3, plan: "feature", amount_cents: 3000, status: "paid" },
+            { id: 3, shop_id: 3, product_id: null, plan: "verified", amount_cents: 5000, status: "pending" }
+        ];
+
+        // GLOBAL CONFIGURATION
+        let supabaseClient = null;
+        let isSimulatedMode = true;
+        let currentDisplayCurrency = "USD"; // USD or ZWG
+        let currentTab = "browse";
+        let currentAdminTab = "shops";
+        let currentSellerShopId = null; // No default active seller logged in
+
+        // Audio playing simulator state
+        let audioPlayInterval = null;
+        let isAudioPlaying = false;
+        let audioProgressPercent = 0;
+
+        // INITIALIZE APPLICATION
+        window.addEventListener('DOMContentLoaded', () => {
+            // Restore active seller session if logged in
+            const savedSellerShopId = localStorage.getItem('vivid_seller_shop_id');
+            if (savedSellerShopId) {
+                currentSellerShopId = parseInt(savedSellerShopId);
+            }
+
+            // Load credentials from localStorage
+            const savedUrl = localStorage.getItem('vivid_supabase_url');
+            const savedKey = localStorage.getItem('vivid_supabase_key');
+            const savedSecret = localStorage.getItem('vivid_supabase_secret') || '';
+
+            if (savedUrl && savedKey) {
+                document.getElementById('setup-supabase-url').value = savedUrl;
+                document.getElementById('setup-supabase-key').value = savedKey;
+                document.getElementById('setup-supabase-secret').value = savedSecret;
+                connectToSupabase(savedUrl, savedKey, savedSecret);
+            } else {
+                renderAll();
+            }
+            lucide.createIcons();
+        });
+
+        // CONNECT TO SUPABASE LIVE API
+        function connectToSupabase(url, key, secret = '') {
+            try {
+                if (!url || !key) throw new Error("Missing parameters");
+                const options = {};
+                if (secret) {
+                    options.global = {
+                        headers: {
+                            'X-Vivid-Auth-Key': secret
+                        }
+                    };
+                }
+                supabaseClient = supabase.createClient(url, key, options);
+
+                // Quick test query to verify credentials
+                supabaseClient.from('categories').select('count', { count: 'exact', head: true }).then(({ error }) => {
+                    if (error) {
+                        alert("Connection failed: Please check your project URL, anon key, or SQL database setup!");
+                        clearSupabaseConfig();
+                    } else {
+                        isSimulatedMode = false;
+                        document.getElementById('connection-badge').classList.remove('bg-danger/10', 'text-danger', 'border-danger/20');
+                        document.getElementById('connection-badge').classList.add('bg-success/10', 'text-success', 'border-success/20');
+                        document.getElementById('connection-status-text').innerText = "Live Cloud Synced";
+                        document.querySelector('#connection-badge span').classList.remove('bg-danger');
+                        document.querySelector('#connection-badge span').classList.add('bg-success');
+                        document.getElementById('simulated-warning').classList.add('hidden');
+
+                        // Fetch actual database state from Cloud
+                        fetchCloudState();
+                    }
+                });
+            } catch (err) {
+                console.error(err);
+                clearSupabaseConfig();
+            }
+        }
+
+        // FETCH STATE FROM SUPABASE CLOUD
+        async function fetchCloudState() {
+            if (isSimulatedMode) return;
+
+            try {
+                // Fetch categories
+                try {
+                    let { data: catData, error: catErr } = await supabaseClient.from('categories').select('*');
+                    if (catErr) throw catErr;
+                    if (catData) mockCategories = catData;
+                } catch (e) {
+                    console.warn("Could not load categories from Supabase, using local defaults:", e);
+                }
+
+                // Fetch shops
+                try {
+                    let { data: shopData, error: shopErr } = await supabaseClient.from('shops').select('*');
+                    if (shopErr) throw shopErr;
+                    if (shopData) {
+                        mockShops = shopData.map(s => ({
+                            id: s.id,
+                            owner_id: s.owner_id,
+                            name: s.name,
+                            slug: s.slug || s.name.toLowerCase().replace(/ /g, '-'),
+                            logo_url: s.logo_url || "https://images.unsplash.com/photo-1472851294608-062f824d29cc",
+                            whatsapp_e164: s.whatsapp_e164,
+                            ecocash_number: s.ecocash_number,
+                            is_verified: s.is_verified,
+                            status: s.status,
+                            instagram_url: s.instagram_url || "",
+                            facebook_url: s.facebook_url || "",
+                            tiktok_url: s.tiktok_url || "",
+                            rating: s.rating || 4.5,
+                            rating_count: s.rating_count || 10,
+                            location: s.location || "Harare"
+                        }));
+                    }
+                } catch (e) {
+                    console.warn("Could not load shops from Supabase, using local defaults:", e);
+                }
+
+                // Fetch products
+                try {
+                    let { data: prodData, error: prodErr } = await supabaseClient.from('products').select('*');
+                    if (prodErr) throw prodErr;
+                    if (prodData) {
+                        mockProducts = prodData.map(p => ({
+                            id: p.id,
+                            shop_id: p.shop_id,
+                            title: p.title,
+                            slug: p.slug || p.title.toLowerCase().replace(/ /g, '-'),
+                            description: p.description,
+                            price_cents: p.price_cents,
+                            currency: p.currency || 'USD',
+                            category_id: p.category_id,
+                            images: p.images || ["https://images.unsplash.com/photo-1542838132-92c53300491e"],
+                            is_featured: p.is_featured,
+                            location: p.location || "Harare",
+                            views: p.views || 0,
+                            clicks: p.clicks || 0,
+                            conversions: p.conversions || 0,
+                            video_url: p.video_url || "",
+                            audio_url: p.audio_url || ""
+                        }));
+                    }
+                } catch (e) {
+                    console.warn("Could not load products from Supabase, using local defaults:", e);
+                }
+
+                // Fetch reviews
+                try {
+                    let { data: reviewData, error: reviewErr } = await supabaseClient.from('reviews').select('*');
+                    if (reviewErr) throw reviewErr;
+                    if (reviewData) mockReviews = reviewData;
+                } catch (e) {
+                    console.warn("Could not load reviews from Supabase, using local defaults:", e);
+                }
+
+                // Fetch ad orders
+                try {
+                    let { data: orderData, error: orderErr } = await supabaseClient.from('ad_orders').select('*');
+                    if (orderErr) throw orderErr;
+                    if (orderData) mockAdOrders = orderData;
+                } catch (e) {
+                    console.warn("Could not load ad orders from Supabase, using local defaults:", e);
+                }
+
+            } catch (err) {
+                console.error("General error reading Cloud data: ", err);
+            } finally {
+                // Always render the page to prevent a completely blank frozen screen
+                renderAll();
+            }
+        }
+
+        // SAVE & CLEAR SUPABASE SETTINGS
+        function saveSupabaseConfig() {
+            const url = document.getElementById('setup-supabase-url').value.trim();
+            const key = document.getElementById('setup-supabase-key').value.trim();
+            const secret = document.getElementById('setup-supabase-secret').value.trim();
+
+            if (!url || !key) {
+                alert("Please complete both credentials!");
+                return;
+            }
+
+            localStorage.setItem('vivid_supabase_url', url);
+            localStorage.setItem('vivid_supabase_key', key);
+            localStorage.setItem('vivid_supabase_secret', secret);
+            connectToSupabase(url, key, secret);
+        }
+
+        function clearSupabaseConfig() {
+            localStorage.removeItem('vivid_supabase_url');
+            localStorage.removeItem('vivid_supabase_key');
+            localStorage.removeItem('vivid_supabase_secret');
+            document.getElementById('setup-supabase-url').value = '';
+            document.getElementById('setup-supabase-key').value = '';
+            document.getElementById('setup-supabase-secret').value = '';
+            supabaseClient = null;
+            isSimulatedMode = true;
+
+            document.getElementById('connection-badge').classList.add('bg-danger/10', 'text-danger', 'border-danger/20');
+            document.getElementById('connection-badge').classList.remove('bg-success/10', 'text-success', 'border-success/20');
+            document.getElementById('connection-status-text').innerText = "Local Simulated Mode";
+            document.querySelector('#connection-badge span').classList.add('bg-danger');
+            document.querySelector('#connection-badge span').classList.remove('bg-success');
+            document.getElementById('simulated-warning').classList.remove('hidden');
+
+            renderAll();
+        }
+
+        // TAB SWITCHING
+        function switchTab(tabId) {
+            currentTab = tabId;
+
+            // Hide all tab containers
+            document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+            // Display chosen one
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            // Deactivate header tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('text-primary-400', 'bg-primary-950/40');
+                btn.classList.add('text-slate-400', 'hover:text-slate-200', 'hover:bg-slate-900');
+            });
+
+            // Activate chosen nav button
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            activeNav.classList.remove('text-slate-400', 'hover:text-slate-200', 'hover:bg-slate-900');
+            activeNav.classList.add('text-primary-400', 'bg-primary-950/40');
+
+            // Active Mobile Button
+            document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+                btn.classList.remove('text-primary-400');
+                btn.classList.add('text-slate-500');
+            });
+            document.getElementById(`mob-nav-${tabId}`).classList.remove('text-slate-500');
+            document.getElementById(`mob-nav-${tabId}`).classList.add('text-primary-400');
+
+            renderAll();
+        }
+
+        // SQL Schema Accordion Controls
+        function toggleSqlSchemaPanel() {
+            const panel = document.getElementById('sql-schema-panel');
+            const chevron = document.getElementById('sql-chevron');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                chevron.style.transform = 'rotate(180deg)';
+            } else {
+                panel.classList.add('hidden');
+                chevron.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        function copySqlSchemaToClipboard() {
+            const sqlCode = document.getElementById('sql-schema-code').innerText;
+            navigator.clipboard.writeText(sqlCode).then(() => {
+                const btnText = document.getElementById('copy-sql-btn-text');
+                btnText.innerText = 'Copied!';
+                setTimeout(() => {
+                    btnText.innerText = 'Copy SQL Script';
+                }, 2000);
+            }).catch(err => {
+                alert('Failed to copy text: ' + err);
+            });
+        }
+
+        // SUB-TAB IN ADMIN
+        function switchAdminTab(subTabId) {
+            currentAdminTab = subTabId;
+
+            document.getElementById('admin-panel-shops').classList.add('hidden');
+            document.getElementById('admin-panel-ads').classList.add('hidden');
+            if (document.getElementById('admin-panel-setup')) {
+                document.getElementById('admin-panel-setup').classList.add('hidden');
+            }
+            document.getElementById(`admin-panel-${subTabId}`).classList.remove('hidden');
+
+            document.getElementById('admin-sub-shops').className = "px-4 py-2 bg-slate-900 border border-slate-800 text-slate-300 rounded-lg text-xs font-bold transition-all hover:bg-slate-800";
+            document.getElementById('admin-sub-ads').className = "px-4 py-2 bg-slate-900 border border-slate-800 text-slate-300 rounded-lg text-xs font-bold transition-all hover:bg-slate-800";
+            if (document.getElementById('admin-sub-setup')) {
+                document.getElementById('admin-sub-setup').className = "px-4 py-2 bg-slate-900 border border-slate-800 text-slate-300 rounded-lg text-xs font-bold transition-all hover:bg-slate-800";
+            }
+
+            document.getElementById(`admin-sub-${subTabId}`).className = "px-4 py-2 bg-primary-600 text-slate-950 rounded-lg text-xs font-black transition-all";
+
+            renderAdmin();
+        }
+
+        function goToDatabaseSetup() {
+            if (localStorage.getItem('vivid_admin_logged') !== 'true') {
+                alert("Please log in as Administrator in the Admin Area tab first to configure database synchronization.");
+                switchTab('admin');
+                return;
+            }
+            switchTab('admin');
+            switchAdminTab('setup');
+        }
+
+        // TOGGLE VALUE-STORE DISPLAY CURRENCY
+        const USD_TO_ZWG_RATE = 28.5;
+        function toggleCurrency() {
+            currentDisplayCurrency = (currentDisplayCurrency === "USD") ? "ZWG" : "USD";
+            document.getElementById('currency-label').innerText = currentDisplayCurrency === "USD" ? "USD ($)" : "ZWG (ZiG)";
+            renderAll();
+        }
+
+        function formatPrice(cents, originalCurrency) {
+            let amount = cents / 100;
+            if (currentDisplayCurrency === "USD") {
+                if (originalCurrency === "ZWG") {
+                    amount = amount / USD_TO_ZWG_RATE;
+                }
+                return `$${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+            } else {
+                if (originalCurrency === "USD") {
+                    amount = amount * USD_TO_ZWG_RATE;
+                }
+                return `${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ZWG`;
+            }
+        }
+
+        // RENDERING PIPELINES
+        function renderAll() {
+            renderCategoryDropdowns();
+            applyFiltersAndSearch();
+            renderSellerPortal();
+            renderAdmin();
+            lucide.createIcons();
+        }
+
+        // 1. POPULATE CATEGORIES SELECTORS
+        function renderCategoryDropdowns() {
+            const filterDrop = document.getElementById('filter-category');
+            const listDrop = document.getElementById('listing-category');
+
+            // Save selected values
+            const selectedFilter = filterDrop.value;
+            const selectedListing = listDrop.value;
+
+            // Clear
+            filterDrop.innerHTML = '<option value="All">All Categories</option>';
+            listDrop.innerHTML = '';
+
+            mockCategories.forEach(cat => {
+                filterDrop.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+                listDrop.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+            });
+
+            // Restore selection
+            filterDrop.value = selectedFilter;
+            listDrop.value = selectedListing;
+        }
+
+        // 2. APPLY FILTER & SEARCH ON PRODUCTS
+        function applyFiltersAndSearch() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const location = document.getElementById('filter-location').value;
+            const category = document.getElementById('filter-category').value;
+            const ratingMin = parseFloat(document.getElementById('filter-rating').value);
+            const priceMin = parseFloat(document.getElementById('filter-price-min').value) * 100 || null;
+            const priceMax = parseFloat(document.getElementById('filter-price-max').value) * 100 || null;
+
+            const filtered = mockProducts.filter(p => {
+                const shop = mockShops.find(s => s.id === p.shop_id);
+                // Active shops only for clients (except if in preview)
+                if (shop && shop.status !== 'active') return false;
+
+                // Match queries
+                const matchQuery = !query || p.title.toLowerCase().includes(query) || p.description.toLowerCase().includes(query) || (shop && shop.name.toLowerCase().includes(query));
+
+                // Match location
+                const pLoc = p.location || (shop ? shop.location : "Harare");
+                const matchLoc = location === "All" || pLoc.toLowerCase().includes(location.toLowerCase());
+
+                // Match category
+                const matchCat = category === "All" || p.category_id == category;
+
+                // Match Rating
+                const sellerRating = shop ? shop.rating : 0;
+                const matchRating = sellerRating >= ratingMin;
+
+                // Match Price Limits
+                const matchesPriceMin = priceMin === null || p.price_cents >= priceMin;
+                const matchesPriceMax = priceMax === null || p.price_cents <= priceMax;
+
+                return matchQuery && matchLoc && matchCat && matchRating && matchesPriceMin && matchesPriceMax;
+            });
+
+            renderProductsGrid(filtered);
+        }
+
+        function renderProductsGrid(products) {
+            const grid = document.getElementById('products-grid');
+            const emptyState = document.getElementById('browse-empty-state');
+
+            grid.innerHTML = '';
+
+            if (products.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            // Sort so Featured/Boosted show first
+            const sorted = [...products].sort((a,b) => (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0));
+
+            sorted.forEach(p => {
+                const shop = mockShops.find(s => s.id === p.shop_id);
+                const hasVideo = p.video_url && p.video_url.length > 0;
+                const hasAudio = p.audio_url && p.audio_url.length > 0;
+
+                const cardHtml = `
+                    <div onclick="openProductDetail(${p.id})" class="group cursor-pointer bg-slate-900 border ${p.is_featured ? 'border-amber-500/40 hover:border-amber-500/80' : 'border-slate-850 hover:border-slate-700'} rounded-2xl overflow-hidden transition-all duration-300 hover:scale-[1.01] hover:shadow-xl hover:shadow-primary-500/5 relative flex flex-col h-full">
+                        <!-- Image banner -->
+                        <div class="relative aspect-[4/3] bg-slate-950 flex items-center justify-center overflow-hidden">
+                            <img src="${p.images[0] || 'https://images.unsplash.com/photo-1542838132-92c53300491e'}" class="w-full h-full object-cover transition-all duration-500 group-hover:scale-105" alt="${p.title}">
+                            
+                            <!-- Badges -->
+                            <div class="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
+                                ${p.is_featured ? `
+                                    <span class="bg-gradient-to-r from-warning to-amber-600 text-slate-950 text-[10px] font-black uppercase px-2 py-0.5 rounded-md tracking-wider flex items-center space-x-0.5">
+                                        <i data-lucide="zap" class="w-3 h-3"></i><span>BOOSTED</span>
+                                    </span>
+                                ` : ''}
+                                ${shop && shop.is_verified ? `
+                                    <span class="bg-emerald-500 text-slate-950 text-[10px] font-black uppercase px-2 py-0.5 rounded-md tracking-wider flex items-center space-x-0.5">
+                                        <i data-lucide="verified" class="w-3 h-3"></i><span>VERIFIED</span>
+                                    </span>
+                                ` : ''}
+                            </div>
+
+                            <!-- Media badging indicator right bottom -->
+                            <div class="absolute bottom-3 right-3 flex space-x-1">
+                                ${hasVideo ? `
+                                    <span class="bg-slate-950/80 border border-slate-800 text-primary-400 p-1 rounded-md" title="Has Video clip">
+                                        <i data-lucide="video" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                ` : ''}
+                                ${hasAudio ? `
+                                    <span class="bg-slate-950/80 border border-slate-800 text-emerald-400 p-1 rounded-md" title="Has Voice narration">
+                                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="p-4 flex-grow flex flex-col justify-between space-y-3">
+                            <div class="space-y-1.5">
+                                <h4 class="font-extrabold text-slate-100 group-hover:text-primary-400 transition-colors text-[15px] leading-snug line-clamp-2">${p.title}</h4>
+                                <p class="text-xs text-slate-400 line-clamp-2">${p.description}</p>
+                            </div>
+
+                            <div class="pt-2 border-t border-slate-850 flex items-center justify-between">
+                                <span class="text-base font-black text-slate-100 font-mono">${formatPrice(p.price_cents, p.currency)}</span>
+                                <span class="text-[10px] bg-slate-950 border border-slate-850 text-slate-400 font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                                    <i data-lucide="map-pin" class="w-3 h-3"></i>${p.location || (shop ? shop.location : "Harare")}
+                                </span>
+                            </div>
+
+                            <div class="pt-1.5 flex items-center justify-between">
+                                <div class="flex items-center space-x-2">
+                                    <img src="${shop ? shop.logo_url : 'https://images.unsplash.com/photo-1472851294608-062f824d29cc'}" class="w-5 h-5 rounded-full object-cover">
+                                    <span class="text-[10px] font-bold text-slate-300 truncate max-w-[120px]">${shop ? shop.name : "Vivid Merchant"}</span>
+                                </div>
+                                <span class="text-[10px] text-slate-500 font-bold flex items-center gap-1">
+                                    ⭐ ${shop ? (shop.rating || 4.5).toFixed(1) : "4.5"}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += cardHtml;
+            });
+            lucide.createIcons();
+        }
+
+        // PORTAL SESSIONS & AUTHENTICATION
+        function quickFillAdmin() {
+            switchTab('admin');
+            const emailInput = document.getElementById('admin-gate-email');
+            const passInput = document.getElementById('admin-gate-password');
+            if (emailInput) emailInput.value = 'primeashley0@gmail.com';
+            if (passInput) passInput.value = 'Nhunge7A';
+            loginAdmin('admin');
+        }
+
+        function quickFillPortal(email, password) {
+            document.getElementById('portal-email').value = email;
+            document.getElementById('portal-password').value = password;
+            handlePortalLogin();
+        }
+
+        function handlePortalLogin() {
+            const email = document.getElementById('portal-email').value.trim().toLowerCase();
+            const password = document.getElementById('portal-password').value.trim();
+
+            if (!email || !password) {
+                alert("Please enter both email and password.");
+                return;
+            }
+
+            // Find matching shop by owner email / username
+            const shop = mockShops.find(s => s.owner_id.toLowerCase() === email || s.owner_id.toLowerCase().replace('@vivid.com', '@deals.co.zw') === email || email.startsWith(s.slug));
+            
+            // For mock demo authentication, accept password matching prefix of email/owner_id
+            const expectedPassword = email.split('@')[0]; // e.g. "seller1" or "seller3"
+            if (shop && (password === expectedPassword || password === 'Nhunge7A')) {
+                // Only approved, active sellers can access the portal controls
+                if (shop.status !== 'active') {
+                    alert(`Access Denied: The shop "${shop.name}" is currently ${shop.status}. Only approved, active sellers can log into the Seller Portal.`);
+                    return;
+                }
+                currentSellerShopId = shop.id;
+                localStorage.setItem('vivid_seller_shop_id', shop.id);
+                renderAll();
+                alert(`Welcome back, ${shop.name}! Access to your merchant portal is unlocked.`);
+            } else {
+                alert("Invalid Credentials: Use the quick-fill buttons to log in with an approved active seller account.");
+            }
+        }
+
+        function handlePortalLogout() {
+            currentSellerShopId = null;
+            localStorage.removeItem('vivid_seller_shop_id');
+            // Clear inputs
+            document.getElementById('portal-email').value = '';
+            document.getElementById('portal-password').value = '';
+            renderAll();
+            alert("Signed out from Merchant Portal.");
+        }
+
+        // 3. SELLER PORTAL RENDERING
+        function renderSellerPortal() {
+            const loginForm = document.getElementById('portal-login-form');
+            const loggedInView = document.getElementById('portal-logged-in');
+
+            const regPanel = document.getElementById('shop-registration-panel');
+            const addProductPanel = document.getElementById('add-product-panel');
+            const sellerListingsPanel = document.getElementById('seller-products-list-panel');
+            const shopSocialsPanel = document.getElementById('shop-socials-panel');
+            const sellerShopCard = document.getElementById('seller-shop-card');
+            const sellerPendingPanel = document.getElementById('seller-pending-panel');
+
+            if (currentSellerShopId === null) {
+                if (loginForm) loginForm.classList.remove('hidden');
+                if (loggedInView) loggedInView.classList.add('hidden');
+
+                if (regPanel) regPanel.classList.add('hidden');
+                if (addProductPanel) addProductPanel.classList.add('hidden');
+                if (sellerListingsPanel) sellerListingsPanel.classList.add('hidden');
+                if (shopSocialsPanel) shopSocialsPanel.classList.add('hidden');
+                if (sellerShopCard) sellerShopCard.classList.add('hidden');
+                if (sellerPendingPanel) sellerPendingPanel.classList.add('hidden');
+                return;
+            }
+
+            if (loginForm) loginForm.classList.add('hidden');
+            if (loggedInView) loggedInView.classList.remove('hidden');
+
+            const selector = document.getElementById('seller-identity-selector');
+            if (selector) {
+                selector.innerHTML = '';
+                mockShops.forEach(s => {
+                    selector.innerHTML += `<option value="${s.id}">${s.name} (${s.status})</option>`;
+                });
+                selector.value = currentSellerShopId;
+            }
+
+            const shop = mockShops.find(s => s.id === currentSellerShopId);
+
+            if (!shop) {
+                // Not registered as seller
+                regPanel.classList.remove('hidden');
+                addProductPanel.classList.add('hidden');
+                sellerListingsPanel.classList.add('hidden');
+                shopSocialsPanel.classList.add('hidden');
+                sellerShopCard.classList.add('hidden');
+                if (sellerPendingPanel) sellerPendingPanel.classList.add('hidden');
+            } else if (shop.status !== 'active') {
+                // Registered, but NOT active (i.e. pending or suspended)
+                regPanel.classList.add('hidden');
+                addProductPanel.classList.add('hidden');
+                sellerListingsPanel.classList.add('hidden');
+                shopSocialsPanel.classList.add('hidden');
+                sellerShopCard.classList.remove('hidden');
+
+                if (sellerPendingPanel) {
+                    sellerPendingPanel.classList.remove('hidden');
+                    const pendingShopName = document.getElementById('pending-shop-name');
+                    if (pendingShopName) pendingShopName.innerText = shop.name;
+
+                    const pendingTitle = sellerPendingPanel.querySelector('h3');
+                    const pendingDesc = sellerPendingPanel.querySelector('p');
+                    const pendingStatusLabel = sellerPendingPanel.querySelector('.mt-6 span');
+                    const pendingIcon = sellerPendingPanel.querySelector('i');
+
+                    if (shop.status === 'suspended') {
+                        if (pendingTitle) pendingTitle.innerText = "Shop Account Suspended";
+                        if (pendingDesc) pendingDesc.innerText = `Your shop "${shop.name}" has been suspended by system administrators. You cannot list or manage products while suspended.`;
+                        if (pendingStatusLabel) {
+                            pendingStatusLabel.innerText = "Status: Suspended";
+                            pendingStatusLabel.className = "px-4 py-2 bg-rose-500/10 text-rose-400 rounded-xl text-xs font-black uppercase tracking-wider border border-rose-500/20";
+                        }
+                    } else {
+                        if (pendingTitle) pendingTitle.innerText = "Shop Verification Required";
+                        if (pendingDesc) pendingDesc.innerHTML = `Your shop <span class="font-extrabold text-slate-200">${shop.name}</span> is currently pending approval by our system administrators.`;
+                        if (pendingStatusLabel) {
+                            pendingStatusLabel.innerText = "Status: Pending Approval";
+                            pendingStatusLabel.className = "px-4 py-2 bg-amber-500/10 text-amber-400 rounded-xl text-xs font-black uppercase tracking-wider border border-amber-500/20";
+                        }
+                    }
+                }
+
+                // Render current active seller info card
+                document.getElementById('seller-shop-logo').src = shop.logo_url || "https://images.unsplash.com/photo-1472851294608-062f824d29cc";
+                document.getElementById('seller-shop-name').innerText = shop.name;
+                const statusEl = document.getElementById('seller-shop-status');
+                statusEl.innerText = shop.status;
+                if (shop.status === "pending") {
+                    statusEl.className = "text-[10px] uppercase tracking-wider font-extrabold text-amber-500";
+                } else {
+                    statusEl.className = "text-[10px] uppercase tracking-wider font-extrabold text-danger";
+                }
+            } else {
+                regPanel.classList.add('hidden');
+                addProductPanel.classList.remove('hidden');
+                sellerListingsPanel.classList.remove('hidden');
+                shopSocialsPanel.classList.remove('hidden');
+                sellerShopCard.classList.remove('hidden');
+                if (sellerPendingPanel) sellerPendingPanel.classList.add('hidden');
+
+                // Render current active seller info card
+                document.getElementById('seller-shop-logo').src = shop.logo_url || "https://images.unsplash.com/photo-1472851294608-062f824d29cc";
+                document.getElementById('seller-shop-name').innerText = shop.name;
+                const statusEl = document.getElementById('seller-shop-status');
+                statusEl.innerText = shop.status;
+                statusEl.className = "text-[10px] uppercase tracking-wider font-extrabold text-emerald-400";
+
+                // Populate social inputs
+                document.getElementById('edit-shop-instagram').value = shop.instagram_url || '';
+                document.getElementById('edit-shop-facebook').value = shop.facebook_url || '';
+                document.getElementById('edit-shop-tiktok').value = shop.tiktok_url || '';
+
+                // Load listings for this seller shop
+                const sellerProducts = mockProducts.filter(p => p.shop_id === shop.id);
+                const listingsContainer = document.getElementById('seller-items-table');
+                listingsContainer.innerHTML = '';
+
+                if (sellerProducts.length === 0) {
+                    listingsContainer.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">You haven\'t published any product listings yet.</p>';
+                } else {
+                    sellerProducts.forEach(p => {
+                        listingsContainer.innerHTML += `
+                            <div class="bg-slate-950 border border-slate-850/80 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                                <div class="flex items-center space-x-3.5">
+                                    <img src="${p.images[0]}" class="w-12 h-12 object-cover rounded-lg border border-slate-800">
+                                    <div>
+                                        <h4 class="font-extrabold text-sm text-slate-200">${p.title}</h4>
+                                        <div class="flex items-center space-x-3 text-[10px] text-slate-400 mt-1">
+                                            <span class="mono-font text-primary-400 font-bold">${formatPrice(p.price_cents, p.currency)}</span>
+                                            <span>|</span>
+                                            <span class="flex items-center"><i data-lucide="eye" class="w-3 h-3 mr-0.5"></i>${p.views} views</span>
+                                            <span>|</span>
+                                            <span class="flex items-center"><i data-lucide="zap" class="w-3 h-3 mr-0.5 text-warning"></i>${p.is_featured ? 'Boosted Active' : 'Normal'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-2 w-full sm:w-auto justify-end">
+                                    ${!p.is_featured ? `
+                                        <button onclick="requestBoost(${p.id})" class="px-3 py-1.5 bg-warning text-slate-950 font-black text-xs rounded-lg transition-all hover:bg-amber-400 flex items-center space-x-1">
+                                            <i data-lucide="zap" class="w-3.5 h-3.5"></i><span>Boost Ad</span>
+                                        </button>
+                                    ` : ''}
+                                    <button onclick="handleDeleteProduct(${p.id})" class="p-2 bg-slate-900 border border-slate-800 text-danger hover:bg-rose-950 hover:border-danger/20 rounded-lg transition-all" title="Delete Listing">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function changeSellerIdentity() {
+            renderSellerPortal();
+        }
+
+        // REGISTER A NEW SHOP SELLER
+        async function handleRegisterShop(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-shop-name').value.trim();
+            const whatsapp = document.getElementById('reg-shop-whatsapp').value.trim();
+            const ecocash = document.getElementById('reg-shop-ecocash').value.trim();
+            const location = document.getElementById('reg-shop-location').value;
+            let logo = document.getElementById('reg-shop-logo-url').value.trim();
+
+            if (!logo) logo = "https://images.unsplash.com/photo-1472851294608-062f824d29cc";
+
+            const newId = mockShops.length > 0 ? Math.max(...mockShops.map(s => s.id)) + 1 : 1;
+            const newShop = {
+                id: newId,
+                owner_id: `seller${newId}@vivid.com`,
+                name,
+                slug: name.toLowerCase().replace(/ /g, '-'),
+                logo_url: logo,
+                whatsapp_e164: whatsapp.startsWith("+") ? whatsapp : "+263" + whatsapp.replace(/^0/, ''),
+                ecocash_number: ecocash,
+                is_verified: false,
+                status: "pending",
+                instagram_url: "",
+                facebook_url: "",
+                tiktok_url: "",
+                rating: 4.5,
+                rating_count: 1,
+                location
+            };
+
+            if (!isSimulatedMode) {
+                // Save to cloud
+                const { error } = await supabaseClient.from('shops').insert({
+                    owner_id: 'd3b07384-d113-4674-bfb7-f4931bc11a3b', // simulated auth uuid
+                    name,
+                    slug: newShop.slug,
+                    logo_url: logo,
+                    whatsapp_e164: newShop.whatsapp_e164,
+                    ecocash_number: ecocash,
+                    status: 'pending',
+                    location
+                });
+                if (error) {
+                    alert("Failed to create shop on cloud: " + error.message);
+                    return;
+                }
+                await fetchCloudState();
+                renderAll();
+                alert(`Shop "${name}" registered successfully in pending status. Once approved by system administrators in the Admin Area, you will be able to log in and manage your storefront.`);
+            } else {
+                mockShops.push(newShop);
+                renderAll();
+                alert(`Shop "${name}" registered successfully in pending status. Please use the 'Admin Area' tab to approve it first, then log in!`);
+            }
+        }
+
+        // UPDATE SOCIAL CONNECTIONS FOR SELLER SHOP
+        async function handleUpdateShopSocials() {
+            const shop = mockShops.find(s => s.id === currentSellerShopId);
+            if (!shop) return;
+
+            const inst = document.getElementById('edit-shop-instagram').value.trim();
+            const fb = document.getElementById('edit-shop-facebook').value.trim();
+            const tt = document.getElementById('edit-shop-tiktok').value.trim();
+
+            if (!isSimulatedMode) {
+                const { error } = await supabaseClient.from('shops').update({
+                    instagram_url: inst,
+                    facebook_url: fb,
+                    tiktok_url: tt
+                }).eq('id', shop.id);
+
+                if (error) {
+                    alert("Cloud update failed: " + error.message);
+                    return;
+                }
+                await fetchCloudState();
+            } else {
+                shop.instagram_url = inst;
+                shop.facebook_url = fb;
+                shop.tiktok_url = tt;
+                renderAll();
+                alert("Shop social handles updated in local simulator state!");
+            }
+        }
+
+        // PUBLISH A NEW PRODUCT FOR THE MERCHANT SHOP
+        async function handlePublishProduct(e) {
+            e.preventDefault();
+            const shop = mockShops.find(s => s.id === currentSellerShopId);
+            if (!shop) return;
+
+            const title = document.getElementById('listing-title').value.trim();
+            const categoryId = parseInt(document.getElementById('listing-category').value);
+            const priceCents = parseInt(document.getElementById('listing-price-cents').value);
+            const currency = document.getElementById('listing-currency').value;
+            const description = document.getElementById('listing-description').value.trim();
+            let imagesText = document.getElementById('listing-images').value.trim();
+            const location = document.getElementById('listing-location').value.trim() || shop.location;
+            const videoUrl = document.getElementById('listing-video-url').value.trim();
+            const audioUrl = document.getElementById('listing-audio-url').value.trim();
+
+            let images = imagesText ? imagesText.split(',').map(u => u.trim()) : [];
+            if (images.length === 0) {
+                images = ["https://images.unsplash.com/photo-1542838132-92c53300491e"]; // Default placeholder
+            }
+
+            const newId = mockProducts.length > 0 ? Math.max(...mockProducts.map(p => p.id)) + 1 : 1;
+            const newProduct = {
+                id: newId,
+                shop_id: shop.id,
+                title,
+                slug: title.toLowerCase().replace(/ /g, '-'),
+                description,
+                price_cents: priceCents,
+                currency,
+                category_id: categoryId,
+                images,
+                is_featured: false,
+                location,
+                views: 0,
+                clicks: 0,
+                conversions: 0,
+                video_url: videoUrl,
+                audio_url: audioUrl
+            };
+
+            if (!isSimulatedMode) {
+                const { error } = await supabaseClient.from('products').insert({
+                    shop_id: shop.id,
+                    title,
+                    slug: newProduct.slug,
+                    description,
+                    price_cents: priceCents,
+                    currency,
+                    category_id: categoryId,
+                    images,
+                    is_featured: false,
+                    location,
+                    video_url: videoUrl,
+                    audio_url: audioUrl
+                });
+
+                if (error) {
+                    alert("Could not post to cloud: " + error.message);
+                    return;
+                }
+                await fetchCloudState();
+                alert("Product published successfully to live cloud database!");
+            } else {
+                mockProducts.push(newProduct);
+                renderAll();
+                alert("Product published successfully! (Local simulator mode)");
+            }
+
+            // Reset form
+            document.getElementById('product-listing-form').reset();
+        }
+
+        // DELETE PRODUCT
+        async function handleDeleteProduct(id) {
+            if (!confirm("Are you sure you want to delete this listing?")) return;
+
+            if (!isSimulatedMode) {
+                const { error } = await supabaseClient.from('products').delete().eq('id', id);
+                if (error) {
+                    alert("Failed to delete from Cloud: " + error.message);
+                    return;
+                }
+                await fetchCloudState();
+            } else {
+                mockProducts = mockProducts.filter(p => p.id !== id);
+                renderAll();
+                alert("Listing deleted.");
+            }
+        }
+
+        // REQUEST SPONSORED BOOST AD ORDER
+        async function requestBoost(productId) {
+            const product = mockProducts.find(p => p.id === productId);
+            if (!product) return;
+
+            if (!confirm(`Do you want to request a Spotlight Boost promotion for "${product.title}"? Cost is $15.00 USD (simulated)`)) return;
+
+            const newOrderId = mockAdOrders.length > 0 ? Math.max(...mockAdOrders.map(o => o.id)) + 1 : 1;
+            const newOrder = {
+                id: newOrderId,
+                shop_id: product.shop_id,
+                product_id: product.id,
+                plan: "boost",
+                amount_cents: 1500,
+                status: "pending"
+            };
+
+            if (!isSimulatedMode) {
+                const { error } = await supabaseClient.from('ad_orders').insert({
+                    shop_id: product.shop_id,
+                    product_id: product.id,
+                    plan: "boost",
+                    amount_cents: 1500,
+                    status: "pending"
+                });
+
+                if (error) {
+                    alert("Could not place ad order on cloud: " + error.message);
+                    return;
+                }
+                await fetchCloudState();
+            } else {
+                mockAdOrders.push(newOrder);
+                renderAll();
+            }
+
+            alert("Ad Order placed! Please ask an administrator to approve & set status to PAID inside the 'Admin Area' tab to activate the sponsored visual boost.");
+        }
+
+        // ADMIN AUTHORIZATION & CONFIDENTIALITY
+        function loginAdmin(gatePrefix) {
+            const emailInput = document.getElementById(`${gatePrefix}-gate-email`).value.trim();
+            const passwordInput = document.getElementById(`${gatePrefix}-gate-password`).value.trim();
+            
+            if (emailInput.toLowerCase() === 'primeashley0@gmail.com' && passwordInput === 'Nhunge7A') {
+                localStorage.setItem('vivid_admin_logged', 'true');
+                renderAdmin();
+                lucide.createIcons();
+                alert("Administrator access granted! Welcome back.");
+            } else {
+                alert("Access Denied: Invalid Administrator Credentials.");
+            }
+        }
+        
+        function logoutAdmin() {
+            localStorage.removeItem('vivid_admin_logged');
+            // Clear inputs in both gates
+            const adminEmail = document.getElementById('admin-gate-email');
+            const adminPass = document.getElementById('admin-gate-password');
+            const setupEmail = document.getElementById('setup-gate-email');
+            const setupPass = document.getElementById('setup-gate-password');
+            if (adminEmail) adminEmail.value = '';
+            if (adminPass) adminPass.value = '';
+            if (setupEmail) setupEmail.value = '';
+            if (setupPass) setupPass.value = '';
+            
+            renderAdmin();
+            lucide.createIcons();
+            alert("Administrator session locked and cleared.");
+            switchTab('browse');
+        }
+
+        // 4. ADMIN AREA RENDERING
+        function renderAdmin() {
+            const isAdminLogged = localStorage.getItem('vivid_admin_logged') === 'true';
+            
+            // Toggle visibility of admin contents based on authentication
+            const adminGate = document.getElementById('admin-gate-admin');
+            const adminContent = document.getElementById('admin-content-admin');
+
+            if (adminGate && adminContent) {
+                if (isAdminLogged) {
+                    adminGate.classList.add('hidden');
+                    adminContent.classList.remove('hidden');
+                } else {
+                    adminGate.classList.remove('hidden');
+                    adminContent.classList.add('hidden');
+                }
+            }
+
+            if (!isAdminLogged) {
+                return; // Suppress further rendering if not logged in
+            }
+
+            const pendingShops = mockShops.filter(s => s.status === 'pending');
+            document.getElementById('admin-pending-count').innerText = pendingShops.length;
+
+            const pendingAds = mockAdOrders.filter(o => o.status === 'pending');
+            document.getElementById('admin-ads-count').innerText = pendingAds.length;
+
+            // Render Shops Approvals
+            const shopsTbody = document.getElementById('admin-shops-tbody');
+            shopsTbody.innerHTML = '';
+
+            if (mockShops.length === 0) {
+                shopsTbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-xs text-slate-500">No merchants registered.</td></tr>';
+            } else {
+                mockShops.forEach(s => {
+                    shopsTbody.innerHTML += `
+                        <tr class="hover:bg-slate-900/30">
+                            <td class="p-3">
+                                <div class="flex items-center space-x-2.5">
+                                    <img src="${s.logo_url}" class="w-8 h-8 rounded-full object-cover border border-slate-800">
+                                    <div>
+                                        <div class="font-bold text-slate-200">${s.name}</div>
+                                        <div class="text-[10px] text-slate-500">${s.slug}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="p-3 font-medium text-xs">${s.whatsapp_e164}</td>
+                            <td class="p-3 font-medium text-xs">${s.ecocash_number}</td>
+                            <td class="p-3 text-xs">${s.location}</td>
+                            <td class="p-3">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${s.status === 'active' ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-500/10' : 'bg-amber-950/40 text-amber-500 border border-amber-500/10'}">
+                                    ${s.status.toUpperCase()}
+                                </span>
+                            </td>
+                            <td class="p-3">
+                                <div class="flex space-x-1.5">
+                                    ${s.status === 'pending' ? `
+                                        <button onclick="approveShop(${s.id})" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-slate-950 text-xs font-black rounded-lg transition-all">
+                                            Approve
+                                        </button>
+                                    ` : ''}
+                                    <button onclick="toggleShopVerified(${s.id})" class="px-2 py-1 bg-slate-950 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold rounded-lg transition-all">
+                                        ${s.is_verified ? 'Unverify' : 'Verify Badge'}
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+
+            // Render Sponsored Ad Orders
+            const adsTbody = document.getElementById('admin-ads-tbody');
+            adsTbody.innerHTML = '';
+
+            if (mockAdOrders.length === 0) {
+                adsTbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-slate-500">No promotion ad orders submitted.</td></tr>';
+            } else {
+                mockAdOrders.forEach(o => {
+                    adsTbody.innerHTML += `
+                        <tr class="hover:bg-slate-900/30">
+                            <td class="p-3 font-mono text-xs text-primary-400 font-bold">#${o.id}</td>
+                            <td class="p-3 text-xs">Shop #${o.shop_id}</td>
+                            <td class="p-3 text-xs">Prod #${o.product_id || 'None'}</td>
+                            <td class="p-3"><span class="px-2 py-0.5 text-[10px] uppercase font-bold bg-indigo-950/40 text-indigo-300 border border-indigo-850 rounded-full">${o.plan}</span></td>
+                            <td class="p-3 font-mono text-xs">$${(o.amount_cents / 100).toFixed(2)}</td>
+                            <td class="p-3">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${o.status === 'paid' ? 'bg-emerald-950/40 text-emerald-400' : 'bg-rose-950/40 text-danger'}">
+                                    ${o.status.toUpperCase()}
+                                </span>
+                            </td>
+                            <td class="p-3">
+                                ${o.status === 'pending' ? `
+                                    <button onclick="approveAdOrder(${o.id})" class="px-2.5 py-1 bg-primary-600 hover:bg-primary-500 text-white text-xs font-black rounded-lg transition-all">
+                                        Mark Paid
+                                    </button>
+                                ` : `
+                                    <span class="text-xs text-slate-500 font-bold">Active Sponsorsed</span>
+                                `}
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        async function approveShop(id) {
+            if (!isSimulatedMode) {
+                const { error } = await supabaseClient.from('shops').update({ status: 'active' }).eq('id', id);
+                if (error) {
+                    alert("Failed approving on Cloud: " + error.message);
+                    return;
+                }
+                await fetchCloudState();
+            } else {
+                const s = mockShops.find(sh => sh.id === id);
+                if (s) {
+                    s.status = 'active';
+                    renderAll();
+                }
+            }
+        }
+
+        async function toggleShopVerified(id) {
+            const s = mockShops.find(sh => sh.id === id);
+            if (!s) return;
+
+            const nextVerified = !s.is_verified;
+
+            if (!isSimulatedMode) {
+                const { error } = await supabaseClient.from('shops').update({ is_verified: nextVerified }).eq('id', id);
+                if (error) {
+                    alert("Failed verification change: " + error.message);
+                    return;
+                }
+                await fetchCloudState();
+            } else {
+                s.is_verified = nextVerified;
+                renderAll();
+            }
+        }
+
+        async function approveAdOrder(id) {
+            const order = mockAdOrders.find(o => o.id === id);
+            if (!order) return;
+
+            if (!isSimulatedMode) {
+                // Update order to paid
+                const { error: orderErr } = await supabaseClient.from('ad_orders').update({
+                    status: 'paid',
+                    paid_at: new Date().toISOString()
+                }).eq('id', id);
+
+                if (orderErr) {
+                    alert("Failed ad update: " + orderErr.message);
+                    return;
+                }
+
+                // If plan is 'boost' or 'feature', mark product as featured
+                if (order.plan === 'boost' || order.plan === 'feature') {
+                    const { error: prodErr } = await supabaseClient.from('products').update({
+                        is_featured: true,
+                        featured_until: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 1 week
+                    }).eq('id', order.product_id);
+                    
+                    if (prodErr) console.error("Error setting product featured state: " + prodErr.message);
+                }
+
+                // If plan is 'verified', verify merchant shop
+                if (order.plan === 'verified') {
+                    const { error: shopErr } = await supabaseClient.from('shops').update({
+                        is_verified: true
+                    }).eq('id', order.shop_id);
+
+                    if (shopErr) console.error("Error setting shop verified state: " + shopErr.message);
+                }
+
+                await fetchCloudState();
+            } else {
+                order.status = "paid";
+                if (order.plan === "boost" || order.plan === "feature") {
+                    const p = mockProducts.find(prod => prod.id === order.product_id);
+                    if (p) p.is_featured = true;
+                }
+                if (order.plan === "verified") {
+                    const s = mockShops.find(sh => sh.id === order.shop_id);
+                    if (s) s.is_verified = true;
+                }
+                renderAll();
+            }
+        }
+
+        // 5. PRODUCT DETAIL SHOWCASE & MODAL
+        let currentDetailProductId = null;
+        function openProductDetail(productId) {
+            const p = mockProducts.find(prod => prod.id === productId);
+            if (!p) return;
+
+            currentDetailProductId = productId;
+            incrementClickCount('views');
+
+            const shop = mockShops.find(s => s.id === p.shop_id);
+
+            document.getElementById('detail-product-image').src = p.images[0] || 'https://images.unsplash.com/photo-1542838132-92c53300491e';
+            document.getElementById('detail-product-title').innerText = p.title;
+            document.getElementById('detail-product-price').innerText = formatPrice(p.price_cents, p.currency);
+            document.getElementById('detail-product-location-text').innerText = p.location || (shop ? shop.location : "Harare");
+            document.getElementById('detail-product-views-text').innerText = `${p.views} views`;
+            document.getElementById('detail-product-description').innerText = p.description;
+
+            // Featured Badge
+            if (p.is_featured) {
+                document.getElementById('detail-product-featured').classList.remove('hidden');
+            } else {
+                document.getElementById('detail-product-featured').classList.add('hidden');
+            }
+
+            // Shop metadata
+            if (shop) {
+                document.getElementById('detail-shop-logo').src = shop.logo_url;
+                document.getElementById('detail-shop-name').innerText = shop.name;
+                document.getElementById('detail-shop-rating').innerText = `⭐ ${shop.rating.toFixed(1)}`;
+                document.getElementById('detail-shop-reviews-count').innerText = `(${shop.rating_count} reviews)`;
+
+                if (shop.is_verified) {
+                    document.getElementById('detail-shop-verified').classList.remove('hidden');
+                } else {
+                    document.getElementById('detail-shop-verified').classList.add('hidden');
+                }
+
+                // WhatsApp details
+                const whatsappText = `Hi, I'm interested in *${p.title}* listed on Vivid Cart. Original Price: ${formatPrice(p.price_cents, p.currency)}.`;
+                document.getElementById('detail-whatsapp-btn').href = `https://wa.me/${shop.whatsapp_e164.replace('+', '')}?text=${encodeURIComponent(whatsappText)}`;
+
+                // EcoCash Number state reset
+                document.getElementById('ecocash-reveal-btn-text').innerText = "Reveal EcoCash Number";
+
+                // Social platforms icons
+                const instEl = document.getElementById('detail-social-instagram');
+                const fbEl = document.getElementById('detail-social-facebook');
+                const ttEl = document.getElementById('detail-social-tiktok');
+                const socialsContainer = document.getElementById('detail-shop-socials');
+
+                let hasSocial = false;
+                if (shop.instagram_url) { instEl.href = shop.instagram_url; instEl.classList.remove('hidden'); hasSocial = true; } else { instEl.classList.add('hidden'); }
+                if (shop.facebook_url) { fbEl.href = shop.facebook_url; fbEl.classList.remove('hidden'); hasSocial = true; } else { fbEl.classList.add('hidden'); }
+                if (shop.tiktok_url) { ttEl.href = shop.tiktok_url; ttEl.classList.remove('hidden'); hasSocial = true; } else { ttEl.classList.add('hidden'); }
+
+                if (hasSocial) {
+                    socialsContainer.classList.remove('hidden');
+                } else {
+                    socialsContainer.classList.add('hidden');
+                }
+            }
+
+            // Multimedia Showcase elements
+            const multiShowcase = document.getElementById('detail-multimedia-showcase');
+            const videoCont = document.getElementById('detail-video-container');
+            const audioCont = document.getElementById('detail-audio-container');
+
+            let hasMedia = false;
+            if (p.video_url) {
+                videoCont.classList.remove('hidden');
+                document.getElementById('detail-video-link').href = p.video_url;
+                hasMedia = true;
+            } else {
+                videoCont.classList.add('hidden');
+            }
+
+            if (p.audio_url) {
+                audioCont.classList.remove('hidden');
+                hasMedia = true;
+                // reset audio player GUI
+                stopAudioPitchSim();
+            } else {
+                audioCont.classList.add('hidden');
+            }
+
+            if (hasMedia) {
+                multiShowcase.classList.remove('hidden');
+            } else {
+                multiShowcase.classList.add('hidden');
+            }
+
+            // Load reviews
+            renderProductReviews(p.shop_id);
+
+            // Display Modal
+            document.getElementById('product-detail-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeProductDetail() {
+            stopAudioPitchSim();
+            document.getElementById('product-detail-modal').classList.add('hidden');
+        }
+
+        function revealEcoCashNumber() {
+            const p = mockProducts.find(prod => prod.id === currentDetailProductId);
+            if (!p) return;
+            const shop = mockShops.find(s => s.id === p.shop_id);
+            if (!shop) return;
+
+            document.getElementById('ecocash-reveal-btn-text').innerText = `EcoCash Account: ${shop.ecocash_number}`;
+            incrementClickCount('clicks');
+        }
+
+        // SIMULATED ANALYTICS TRAFFIC INCREMENT
+        async function incrementClickCount(type) {
+            const p = mockProducts.find(prod => prod.id === currentDetailProductId);
+            if (!p) return;
+
+            if (type === 'views') p.views++;
+            if (type === 'clicks') p.clicks++;
+            if (type === 'conversions') p.conversions++;
+
+            if (!isSimulatedMode) {
+                // Update cloud statistics
+                const updatePayload = {};
+                updatePayload[type] = p[type];
+                await supabaseClient.from('products').update(updatePayload).eq('id', p.id);
+            } else {
+                renderSellerPortal();
+            }
+        }
+
+        // PLAY AUDIO PITCH SIMULATION
+        function toggleAudioPitchPlay() {
+            const playBtn = document.getElementById('detail-audio-play-btn');
+            const playerUi = document.getElementById('detail-audio-player-ui');
+            const progressEl = document.getElementById('detail-audio-progress');
+            const timerEl = document.getElementById('detail-audio-timer');
+
+            if (isAudioPlaying) {
+                stopAudioPitchSim();
+            } else {
+                isAudioPlaying = true;
+                playerUi.classList.remove('hidden');
+                playBtn.innerHTML = '<i data-lucide="pause" class="w-4 h-4"></i>';
+                lucide.createIcons();
+
+                audioPlayInterval = setInterval(() => {
+                    audioProgressPercent += 2;
+                    if (audioProgressPercent > 100) {
+                        stopAudioPitchSim();
+                    } else {
+                        progressEl.style.width = `${audioProgressPercent}%`;
+                        const seconds = Math.floor((audioProgressPercent / 100) * 30);
+                        timerEl.innerText = `0:${seconds < 10 ? '0' + seconds : seconds}`;
+                    }
+                }, 150);
+            }
+        }
+
+        function stopAudioPitchSim() {
+            clearInterval(audioPlayInterval);
+            isAudioPlaying = false;
+            audioProgressPercent = 0;
+
+            const playBtn = document.getElementById('detail-audio-play-btn');
+            const playerUi = document.getElementById('detail-audio-player-ui');
+            const progressEl = document.getElementById('detail-audio-progress');
+            const timerEl = document.getElementById('detail-audio-timer');
+
+            if (playBtn) playBtn.innerHTML = '<i data-lucide="play" class="w-4 h-4"></i>';
+            if (playerUi) playerUi.classList.add('hidden');
+            if (progressEl) progressEl.style.width = '0%';
+            if (timerEl) timerEl.innerText = '0:00';
+            lucide.createIcons();
+        }
+
+        // CUSTOMER REVIEWS RENDER
+        function renderProductReviews(shopId) {
+            const list = document.getElementById('detail-reviews-list');
+            list.innerHTML = '';
+
+            const reviews = mockReviews.filter(r => r.shop_id === shopId);
+
+            if (reviews.length === 0) {
+                list.innerHTML = '<p class="text-xs text-slate-500 font-medium">No reviews written for this seller yet. Be the first!</p>';
+                return;
+            }
+
+            reviews.forEach(r => {
+                list.innerHTML += `
+                    <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-850">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-xs text-slate-200">${r.reviewer_name}</span>
+                            <span class="text-warning text-[10px] font-bold">${'⭐'.repeat(r.rating)} (${r.rating} stars)</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">${r.comment}</p>
+                    </div>
+                `;
+            });
+        }
+
+        // SUBMIT SELLER REVIEW FROM DETAIL SHEET
+        async function submitReviewForm() {
+            const p = mockProducts.find(prod => prod.id === currentDetailProductId);
+            if (!p) return;
+
+            const name = document.getElementById('review-name').value.trim();
+            const comment = document.getElementById('review-comment').value.trim();
+            const rating = parseInt(document.getElementById('review-stars').value);
+
+            if (!name || !comment) {
+                alert("Please fill out your name and comments!");
+                return;
+            }
+
+            const newReviewId = mockReviews.length > 0 ? Math.max(...mockReviews.map(r => r.id)) + 1 : 1;
+            const newReview = {
+                id: newReviewId,
+                shop_id: p.shop_id,
+                reviewer_name: name,
+                rating,
+                comment
+            };
+
+            if (!isSimulatedMode) {
+                const { error } = await supabaseClient.from('reviews').insert({
+                    shop_id: p.shop_id,
+                    reviewer_name: name,
+                    rating,
+                    comment
+                });
+                if (error) {
+                    alert("Failed to submit review to cloud: " + error.message);
+                    return;
+                }
+                await fetchCloudState();
+            } else {
+                mockReviews.push(newReview);
+                // Re-calculate rating average for seller
+                const shop = mockShops.find(s => s.id === p.shop_id);
+                if (shop) {
+                    const shopReviews = mockReviews.filter(r => r.shop_id === shop.id);
+                    shop.rating_count = shopReviews.length;
+                    shop.rating = shopReviews.reduce((sum, r) => sum + r.rating, 0) / shopReviews.length;
+                }
+                renderAll();
+            }
+
+            // Reset inputs
+            document.getElementById('review-name').value = '';
+            document.getElementById('review-comment').value = '';
+            document.getElementById('review-stars').value = '5';
+
+            // Re-render
+            renderProductReviews(p.shop_id);
+            alert("Thank you! Your seller review was successfully submitted.");
+        }
+
+        // RESET FILTERS
+        function resetAllFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-location').value = 'All';
+            document.getElementById('filter-category').value = 'All';
+            document.getElementById('filter-rating').value = '0';
+            document.getElementById('filter-price-min').value = '';
+            document.getElementById('filter-price-max').value = '';
+            applyFiltersAndSearch();
+        }
+    </script>
+</body>
+</html>
